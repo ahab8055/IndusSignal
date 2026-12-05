@@ -1,0 +1,26 @@
+filters:
+  and:
+    - file.ext == "md"
+views:
+  - type: table
+    name: Modules
+    filters:
+      and:
+        - file.inFolder("30 Modules")
+    order:
+      - file.name
+      - status
+      - phase
+      - requirements
+    sort:
+      - property: phase
+        direction: ASC
+  - type: table
+    name: Requirements
+    filters:
+      and:
+        - file.inFolder("10 Requirements")
+    order:
+      - file.name
+      - source
+      - modules

@@ -1,0 +1,61 @@
+# PSX Analysis Bot settings (NFR-09). Edit here, not in code.
+# user_settings.yaml (gitignored, written by the dashboard) overrides keys here.
+
+# Shariah-compliant (KMI-30) liquid names.
+# verify against latest KMI-30 recomposition (semi-annual)
+# ENGRO -> ENGROH: Engro Corp became Engro Holdings Jan 2025; old symbol stops 2025-01-03.
+watchlist: [MEBL, LUCK, OGDC, PPL, HUBC, ENGROH, MARI, SYS]
+lookback_days: 750          # FR-DATA-01: calendar days of history to keep
+benchmark: KSE100           # FR-DATA-06
+
+# Factor weights per horizon; normalised to sum 1 on load (docs/40 Logic/Signal Scoring.md)
+weights:
+  short: {technical: 0.40, ml: 0.25, news: 0.25, economic: 0.10, fundamentals: 0.0}
+  long:  {technical: 0.30, ml: 0.0, news: 0.15, economic: 0.20, fundamentals: 0.35}
+
+thresholds: {buy: 0.25, sell: -0.25}
+
+risk:
+  account_pkr: 1000000
+  risk_per_trade: 0.01      # confirmed 2026-12-05
+  max_position: 0.20        # confirmed 2026-12-05
+
+# Finqalab, per side (docs/40 Logic/Trading Costs.md)
+costs:
+  commission_pct: 0.0025            # confirmed, price >= Rs 12
+  commission_per_share_low: 0.03    # confirmed, price < Rs 12
+  low_price_cutoff: 12
+  sales_tax_on_commission: 0.15     # TODO: confirm (Sindh rate assumed)
+  cdc_pct: 0.000036                 # from user-shared schedule
+  cdc_min_pkr: 5
+  levies_pct: 0.0002                # TODO: confirm from contract note
+  welcome_rate_until: null          # live sizing only; backtest ignores it
+
+# Entered by hand; prices adjusted on read (docs/40 Logic/Corporate Actions.md)
+# - {symbol: LUCK, ex_date: 2026-10-15, type: bonus, ratio: 0.10}
+# - {symbol: ENGRO, ex_date: 2026-09-01, type: dividend, amount: 12.5}
+corporate_actions:
+  # Inferred 2026-12-06 from raw psxdata gaps (-79%, -80%). TODO: confirm ratio + ex_date.
+  - {symbol: LUCK, ex_date: 2025-04-28, type: split, ratio: 5}
+  - {symbol: SYS, ex_date: 2025-06-02, type: split, ratio: 5}
+  # Older than lookback, add if lookback_days grows: MARI bonus 2024-09-16 (-88%),
+  # SYS bonus 2022-03-31 (-47%).
+
+news_llm: ollama/qwen3:8b
+llm_monthly_cap_usd: 5
+cloud_models:               # USD per 1M tokens, TODO: confirm prices
+  - {provider: anthropic, model: claude-haiku-5-5, in_per_m: null, out_per_m: null}
+  - {provider: gemini, model: gemini-flash, in_per_m: null, out_per_m: null}
+  - {provider: openai, model: gpt-mini, in_per_m: null, out_per_m: null}
+  - {provider: xai, model: grok-mini, in_per_m: null, out_per_m: null}
+
+macro:
+  last_updated: 2026-12-05
+  sbp_policy_rate: null     # TODO: enter
+  sbp_rate_trend: 0         # -1 cutting, 0 flat, +1 hiking
+  cpi_yoy: null             # TODO: enter
+  imf_status: null
+
+sector_sensitivity: {}      # drafted before Phase 4
+fundamentals_overrides: {}
+signal_overrides: {}

@@ -1,0 +1,19 @@
+---
+title: CLI
+tags: [architecture, interface]
+source: SRS §5
+---
+
+# Command-line Interface
+
+```
+python main.py analyze [--symbols ENGRO LUCK] [--no-news] [--no-macro]
+python main.py backtest ENGRO
+python main.py evaluate        # score past signals against what happened
+python main.py demo            # full run on synthetic data, offline
+python main.py export signals   # any DB table → CSV
+python main.py analyze --llm ollama/qwen3:8b   # override news model
+streamlit run dashboard.py      # web UI on 127.0.0.1
+```
+
+Implemented in [[main.py]] (FR-UI-01). `demo` = AC-1, `analyze` = AC-2, `evaluate` = AC-8 → [[Acceptance Criteria]].

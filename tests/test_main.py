@@ -1,0 +1,40 @@
+"""Tests for the CLI. FR-UI-01, FR-DATA-05, FR-EVAL-03."""
+
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+import main
+from psxbot import db, prices
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def test_fr_data_05_demo_runs_offline(monkeypatch, tmp_path, capsys):
+    def no_network(*a, **k):
+        raise AssertionError("demo must not touch the network")
+
+    monkeypatch.setattr(prices.psxdata, "stocks", no_network)
+    monkeypatch.chdir(tmp_path)
+    assert main.main(["--config", str(ROOT / "config.yaml"), "demo"]) == 0
+    out = capsys.readouterr().out
+    assert "synthetic" in out and "MEBL" in out
+    assert list((tmp_path / "logs").glob("run_*.log"))
+
+
+def test_fr_eval_03_export_command(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    con = db.connect(tmp_path / "x.db")
+    db.upsert_df(con, "prices", pd.DataFrame({"symbol": ["A"], "date": ["2026-01-01"],
+                 "close": [1.0], "source": "t", "fetched_at": "2026-01-01"}), ["symbol", "date"])
+    con.close()
+    out = tmp_path / "p.csv"
+    assert main.main(["--db", str(tmp_path / "x.db"), "export", "prices", "--out", str(out)]) == 0
+    assert pd.read_csv(out).symbol.tolist() == ["A"]
+
+
+@pytest.mark.parametrize("table", ["nope", "prices; DROP TABLE prices"])
+def test_export_unknown_table_exits_2(tmp_path, monkeypatch, table):
+    monkeypatch.chdir(tmp_path)
+    assert main.main(["--db", str(tmp_path / "x.db"), "export", table]) == 2

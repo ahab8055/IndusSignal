@@ -1,0 +1,12 @@
+.env
+user_settings.yaml
+data/
+models/
+logs/
+reports/
+backups/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/

@@ -1,0 +1,67 @@
+---
+title: Decisions and Open Questions
+tags: [planning, decisions]
+source: [PDR §9, SRS §6]
+---
+
+# Decisions and Open Questions
+
+## Review checklist (PDR §9)
+First four need user decision **before Phase 5**.
+
+- [x] Broker chosen; real commission + fees in config.yaml (some levies still placeholder → [[Trading Costs]])
+- [x] Risk per trade (default 1%) and max position (default 20%) confirmed
+- [x] Default factor weights accepted or changed → [[Signal Scoring]]
+- [x] Monthly budget for LLM news scoring agreed ($5, all paid providers)
+- [ ] Sector sensitivity table checked vs own PSX knowledge — **due before Phase 4**; table not drafted yet → [[Economic Score]]
+- [ ] Every SRS "must" mapped to a module → [[Module Map]], [[Requirements Index]]
+- [x] No-look-ahead + walk-forward accepted as accuracy standard
+- [x] 3-month paper-tracking gate before real money accepted
+
+## Open questions (SRS §6)
+- [x] Which broker, exact commission + fees? → Finqalab ([[Trading Costs]])
+- [x] Widen default watchlist to full KSE-30? → No, keep 8; widen later via config
+- [x] Monthly budget for LLM news scoring, how much? → $5
+- [x] Fundamentals → score mapping? → sector-median + tanh ([[Fundamentals Score]])
+
+## Still open
+- [ ] Sales tax rate on commission (15% Sindh assumed) — confirm from contract note
+- [ ] PSX / SECP / NCCPL per-trade levies (0.02% placeholder)
+- [ ] Current per-token prices of cloud LLM models
+- [ ] Draft sector sensitivity table (Phase 4)
+- [x] Is PSX historical table already adjusted? → **No**, raw (2026-12-06)
+- [x] Does `psxdata.stocks("KSE100")` work? → **Yes** (2026-12-06)
+
+- [ ] Confirm LUCK 2025-04-28 and SYS 2025-06-02 5:1 split ratios (inferred from gaps)
+- [ ] Use KMI-30 index as second benchmark for Shariah watchlist?
+
+## Decision log
+Append dated entries: `YYYY-MM-DD — decision — why`.
+
+- 2026-12-04 — Tech stack fixed per PDR → [[Tech Stack Decisions]]
+- 2026-12-05 — Broker = Finqalab. Backtest uses standard 0.25% (Rs 0.03/share under Rs 12), not 0.15% welcome rate — avoid flattering results → [[Trading Costs]]
+- 2026-12-05 — Per-side costs: commission + 15% sales tax on it + CDC 0.0036% (min Rs 5) + 0.02% levy placeholder. Custody + fixed NCCPL fees excluded; returns pre-tax (CGT depends on filer status)
+- 2026-12-05 — Risk 1%/trade, max position 20%, default weights, 8-stock watchlist, no-look-ahead + walk-forward, 3-month paper gate — all accepted as PDR defaults
+- 2026-12-05 — Fundamentals: metric vs sector median, tanh squash — sectors differ too much for fixed thresholds → [[Fundamentals Score]]
+- 2026-12-05 — News LLM switchable: Claude, Gemini, OpenAI, Grok, Ollama. One `openai` client, per-provider base_url — one dep → [[LLM Providers]]
+- 2026-12-05 — Default LLM = Ollama `qwen3:8b` (fits 16 GB), keyword fallback; $5/mo cap shared by paid providers; `news_model` column in signals.csv for traceability
+- 2026-12-05 — Web UI: Streamlit + Plotly, 127.0.0.1, no login, read-only except `user_settings.yaml`; API keys only in `.env`. Reverses PDR "no server"; FR-UI-06 promoted C → M → [[dashboard.py]]
+- 2026-12-05 — Model precedence: `--llm` > `user_settings.yaml` > `config.yaml`. Cloud model list fixed in config; Ollama list live from `ollama list`
+- 2026-12-05 — Settings page built in Phase 4 with sentiment.py; other dashboard pages = new Phase 7
+- 2026-12-05 — config.yaml / config.py / prices.py not found → all modules `planned`, Phase 1 from scratch
+- 2026-12-05 — psxdata prices unadjusted → user-entered `corporate_actions` in config, adjust on read, raw never overwritten; warn on ex_flag / gap > 15% → [[Corporate Actions]]
+- 2026-12-05 — KSE-100 history: test `stocks("KSE100")` in Phase 1; fallback one-off CSV + daily close from `indices()`
+- 2026-12-05 — psxdata pinned; PSX data personal use only (licence notice)
+- 2026-12-05 — Storage = SQLite `data/psxbot.db`, WAL, stdlib sqlite3 + pandas, `schema.sql` + `PRAGMA user_version`, no ORM; replaces CSV + atomic-write plan → [[Storage Schema]]
+- 2026-12-05 — Real trades via dashboard form → `user_trades` table (only dashboard write besides settings)
+- 2026-12-05 — Daily DB backup (keep 30) + `export` command → [[db.py]]
+- 2026-12-05 — Daily archive of headlines + fundamentals from first run; reports state news/fundamentals/long horizon proven only by paper tracking
+- 2026-12-05 — Tooling: uv + pyproject + lockfile, ruff, pytest, no mypy; git + private GitHub + Actions; launchd scheduler, skip when no new bar; Telegram failure alert + daily summary (FR-UI-05 → M); stdlib logging 90 days; pydantic for LLM JSON; hand-written backtester; ML metrics JSON, no MLflow; pandas stays → [[Tech Stack Decisions]]
+- 2026-12-06 — Watchlist = Shariah-compliant (KMI-30) names: MEBL LUCK OGDC PPL HUBC ENGROH MARI SYS — user preference; verify on each KMI-30 recomposition
+- 2026-12-06 — ENGRO → ENGROH: Engro Corp became Engro Holdings Jan 2025; psxdata ENGRO history stops 2025-01-03
+- 2026-12-06 — PSX history confirmed **unadjusted**: raw gaps LUCK −79% (2025-04-28), MARI −88% (2024-09-16), SYS −80% (2025-06-02) → adjust on read stays; LUCK + SYS 5:1 splits entered in config (`TODO: confirm`)
+- 2026-12-06 — `psxdata.stocks("KSE100")` returns index history → CSV fallback kept only as backup
+- 2026-12-06 — psxdata pinned `==1.2.0` (latest on PyPI); Python `==3.11.*`
+- 2026-12-06 — Corporate-action code kept in `prices.py` (~40 lines), no `corporate.py`
+- 2026-12-06 — Local git only (branch `phase-1`); GitHub repo + push deferred by user; CI file written
+- 2026-12-06 — `ex_flag` warning deferred until screener is used (Phase 5); Phase 1 warns on gap > 15% only
