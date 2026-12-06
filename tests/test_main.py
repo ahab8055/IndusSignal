@@ -49,3 +49,16 @@ def test_fr_eval_02_backtest_command(monkeypatch, tmp_path, capsys):
     assert rc == 0
     out = capsys.readouterr().out
     assert "buy_and_hold" in out and "costs paid" in out
+
+
+def test_fr_ml_04_train_command_reports_accuracy_vs_baseline(monkeypatch, tmp_path, capsys):
+    from psxbot.synthetic import make_ohlcv
+    monkeypatch.chdir(tmp_path)
+    frames = {s: make_ohlcv(s, 450) for s in ("LUCK", "OGDC")}
+    monkeypatch.setattr(prices, "get_watchlist_prices", lambda *a, **k: (frames, {}))
+    rc = main.main(["--config", str(ROOT / "config.yaml"), "--db", str(tmp_path / "x.db"),
+                    "train"])
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "baseline" in out and "LUCK" in out
+    assert list((tmp_path / "models").glob("ml_*.joblib"))

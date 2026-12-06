@@ -69,4 +69,9 @@ Append dated entries: `YYYY-MM-DD — decision — why`.
 - 2026-12-06 — Backtest: all-cash integer shares, D+1 open fills, stop-before-target, gap fills at open → [[backtest.py]]
 - 2026-12-06 — `costs.unconfirmed` list in config drives the backtest warning (YAML comments aren't readable)
 - 2026-12-06 — First backtests trail buy-and-hold badly; kept as honest baseline, not tuned
+- 2026-12-06 — ML label = D+1 open → D+5 close beats round-trip cost on a Rs 200k trade; matches backtest fills
+- 2026-12-06 — Walk-forward trains only on rows whose label date < block start (purge label overlap)
+- 2026-12-06 — Baseline = training majority class; leak alarm at accuracy > 70%
+- 2026-12-06 — First live ML run has no edge (55.3% vs 66.5%) → ML factor unavailable; not tuned
+- 2026-12-06 — Added scikit-learn + joblib (slow install on user network; user runs installs themselves)
 

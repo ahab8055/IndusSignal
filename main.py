@@ -1,5 +1,5 @@
 """CLI entry point. FR-UI-01. Commands: demo (FR-DATA-05), export (FR-EVAL-03),
-backtest (FR-EVAL-01/02)."""
+backtest (FR-EVAL-01/02), train (FR-ML-03..05)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from psxbot import backtest, db, prices
+from psxbot import backtest, db, ml_model, prices
 from psxbot.config import load_config
 from psxbot.synthetic import make_ohlcv
 
@@ -65,6 +65,25 @@ def cmd_backtest(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_train(args: argparse.Namespace) -> int:
+    """FR-ML-03..05: walk-forward accuracy next to baseline (NFR-04), edge gate, saved model."""
+    cfg = load_config(args.config)
+    con = db.connect(args.db)
+    frames, failures = prices.get_watchlist_prices(con, cfg.watchlist, cfg.lookback_days,
+                                                   cfg.corporate_actions)
+    trade_value = cfg.risk.account_pkr * cfg.risk.max_position
+    meta = ml_model.load_or_train(frames, cfg.costs, trade_value, dt.date.today(),
+                                  force=args.force)
+    print(f"Model {meta['version']} ({meta.get('rows', '?')} labeled rows, "
+          f"{len(frames)} stocks)")
+    if failures:
+        print(f"Skipped (data failed): {', '.join(failures)}")
+    print(meta["reason"])
+    for sym, s in ml_model.scores(meta, frames).items():
+        print(f"  {sym:8} {'n/a' if s is None else f'{s:+.2f}'}")
+    return 0
+
+
 def cmd_export(args: argparse.Namespace) -> int:
     con = db.connect(args.db)
     path = db.export(con, args.table, args.out or f"data/export/{args.table}.csv")
@@ -81,6 +100,9 @@ def main(argv: list[str] | None = None) -> int:
     bt = sub.add_parser("backtest", help="backtest the short-term technical strategy")
     bt.add_argument("symbol")
     bt.set_defaults(fn=cmd_backtest)
+    tr = sub.add_parser("train", help="walk-forward test + train the ML model")
+    tr.add_argument("--force", action="store_true", help="retrain even if model < 7 days old")
+    tr.set_defaults(fn=cmd_train)
     ex = sub.add_parser("export", help="write a DB table to CSV")
     ex.add_argument("table")
     ex.add_argument("--out")
