@@ -97,5 +97,9 @@ sector_sensitivity:
   power:       {brent: -0.5, usdpkr: 0.5,  spx: 0.5, gold: -0.5, dxy: 0,    rate_cut: 1}
   fertilizer:  {brent: -0.5, usdpkr: -0.5, spx: 0.5, gold: -0.5, dxy: -0.5, rate_cut: 1}
   technology:  {brent: -0.5, usdpkr: 1,    spx: 1,   gold: -0.5, dxy: 0.5,  rate_cut: 0.5}
+# FR-FUND-02: hand-entered values win over the PSX screener. ROE not scored (no source yet).
+# - {LUCK: {pe: 11.2, dividend_yield: 3.1}}
 fundamentals_overrides: {}
+# FR-SIG-06: force a signal, note required; horizon omitted = both.
+# - {LUCK: {action: HOLD, note: "results next week", horizon: short}}
 signal_overrides: {}

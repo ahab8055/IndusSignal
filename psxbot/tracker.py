@@ -1,0 +1,71 @@
+"""Signal log + realised returns + hit rate. FR-EVAL-03/04.
+
+`signals` is the only honest record of how good the bot is: one row per (date, symbol,
+horizon); a same-day rerun replaces that day's row. Returns use adjusted closes on read.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import sqlite3
+
+import pandas as pd
+
+from psxbot import db, prices
+from psxbot.config import Config
+from psxbot.signals import Signal
+
+HORIZONS = {"ret_5d": 5, "ret_20d": 20}  # trading days
+
+
+def log(con: sqlite3.Connection, sigs: list[Signal], today: dt.date, model_version: str | None,
+        news_model: str | None) -> int:
+    """FR-EVAL-03: append every issued signal."""
+    df = pd.DataFrame([{
+        "date": today.isoformat(), "symbol": s.symbol, "horizon": s.horizon,
+        "action": s.action, "score": s.score if s.score is not None else 0.0,
+        "confidence": s.confidence, "price": s.price, "stop": s.stop, "target": s.target,
+        "factor_scores": json.dumps(s.factor_scores), "model_version": model_version,
+        "news_model": news_model,
+    } for s in sigs])
+    return db.upsert_df(con, "signals", df, ["date", "symbol", "horizon"])
+
+
+def fill_returns(con: sqlite3.Connection, cfg: Config) -> int:
+    """FR-EVAL-04: close(t+n trading days) / close(t) - 1 once that bar exists."""
+    todo = db.read_df(con, "SELECT id, date, symbol, ret_5d, ret_20d FROM signals "
+                           "WHERE ret_5d IS NULL OR ret_20d IS NULL")
+    filled = 0
+    for sym, rows in todo.groupby("symbol"):
+        start = dt.date.fromisoformat(rows.date.min())
+        raw = prices._from_db(con, sym, start)
+        if raw.empty:
+            continue
+        close = prices.adjust(raw, [a for a in cfg.corporate_actions if a.symbol == sym]).close
+        for r in rows.itertuples():
+            pos = close.index.searchsorted(pd.Timestamp(r.date), side="right") - 1
+            if pos < 0:
+                continue
+            for col, n in HORIZONS.items():
+                if pd.isna(getattr(r, col)) and pos + n < len(close):
+                    ret = float(close.iloc[pos + n] / close.iloc[pos] - 1)
+                    with con:
+                        con.execute(f"UPDATE signals SET {col} = ? WHERE id = ?", (ret, r.id))
+                    filled += 1
+    return filled
+
+
+def stats(con: sqlite3.Connection) -> pd.DataFrame:
+    """Hit rate per horizon (short: 5-day, long: 20-day): BUY right if > 0, SELL if < 0."""
+    df = db.read_df(con, "SELECT horizon, action, ret_5d, ret_20d FROM signals "
+                         "WHERE action != 'HOLD'")
+    out = []
+    for h, col in (("short", "ret_5d"), ("long", "ret_20d")):
+        d = df[(df.horizon == h) & df[col].notna()]
+        hit = ((d.action == "BUY") & (d[col] > 0)) | ((d.action == "SELL") & (d[col] < 0))
+        signed = d[col].where(d.action == "BUY", -d[col])
+        out.append({"horizon": h, "return": col, "signals": len(d),
+                    "hit_rate": hit.mean() if len(d) else None,
+                    "avg_return": signed.mean() if len(d) else None})
+    return pd.DataFrame(out)

@@ -24,6 +24,13 @@ class CorporateAction(BaseModel):
     amount: float | None = Field(default=None, gt=0)  # PKR per share (dividend / rights value)
 
 
+class SignalOverride(BaseModel):
+    """FR-SIG-06: user forces a stock's action; the note shows in the report."""
+    action: Literal["BUY", "HOLD", "SELL"]
+    note: str = Field(min_length=1)
+    horizon: Literal["short", "long"] | None = None  # None = both
+
+
 class Config(BaseModel):
     # Sections later phases use stay loosely typed until those phases tighten them.
     model_config = ConfigDict(extra="allow")
@@ -46,6 +53,9 @@ class Config(BaseModel):
     cloud_models: list[dict[str, Any]] = []
     macro: dict[str, Any] = {}
     sector_sensitivity: dict[str, dict[str, float]] = {}
+    # Phase 5: fundamentals (FR-FUND-02), overrides (FR-SIG-06)
+    fundamentals_overrides: dict[str, dict[str, float]] = {}
+    signal_overrides: dict[str, SignalOverride] = {}
 
     @field_validator("weights")
     @classmethod

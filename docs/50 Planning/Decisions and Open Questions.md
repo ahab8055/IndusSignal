@@ -81,3 +81,12 @@ Append dated entries: `YYYY-MM-DD — decision — why`.
 - 2026-12-06 — Google News queries carry `(Pakistan OR PSX)` filter; bare `PPL` / `power` keywords dropped — matched US utility + cricket headlines
 - 2026-12-06 — Deps added: openai, feedparser (safe parsing of untrusted XML), yfinance, streamlit
 - 2026-12-06 — Interim news model = `gemini/gemini-3.5-flash-lite` (set in `user_settings.yaml`) until Qwen is downloaded; config default stays Ollama. Model id checked against live `/models` list. First run: 100 headlines, 5 calls, $0.002
+- 2026-12-06 — Fundamentals = P/E + dividend yield vs screener sector median (≥ 3 peers); **ROE skipped**, screener has none — user decision
+- 2026-12-06 — `signal_overrides`: per stock, optional `horizon`, `note` required (validated) — user decision
+- 2026-12-06 — Entry price = last adjusted close; BUY without ATR downgraded to HOLD with note
+- 2026-12-06 — `demo` = technical-only signals (news/macro/fundamentals/ML off) so it stays offline; report prefixed `demo_`
+- 2026-12-06 — Report warnings section filled by a logging handler that captures WARNING+ during the run
+- 2026-12-06 — `signals` upsert on (date, symbol, horizon): same-day rerun replaces; `shares` not stored
+
+## Still open (Phase 5)
+- [ ] Brent `BZ=F` gave no yfinance data on 2026-12-06 — retry; else switch ticker

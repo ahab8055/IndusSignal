@@ -19,7 +19,11 @@ def test_fr_data_05_demo_runs_offline(monkeypatch, tmp_path, capsys):
     monkeypatch.chdir(tmp_path)
     assert main.main(["--config", str(ROOT / "config.yaml"), "demo"]) == 0
     out = capsys.readouterr().out
-    assert "synthetic" in out and "MEBL" in out
+    assert "DEMO" in out and "MEBL" in out
+    # AC-1: full report written offline
+    md = next((tmp_path / "reports").glob("demo_*.md")).read_text()
+    assert "Not financial advice" in md and "DEMO" in md
+    assert list((tmp_path / "reports").glob("demo_*.html"))
     assert list((tmp_path / "logs").glob("run_*.log"))
 
 
@@ -78,10 +82,14 @@ def test_analyze_no_news_no_macro_offline(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(news, "collect", no_network)
     monkeypatch.setattr(macro, "changes", no_network)
     rc = main.main(["--config", str(ROOT / "config.yaml"), "--db", str(tmp_path / "x.db"),
-                    "analyze", "--symbols", "luck", "mebl", "--no-news", "--no-macro"])
+                    "analyze", "--symbols", "luck", "mebl", "--no-news", "--no-macro",
+                    "--no-fundamentals"])
     assert rc == 0
     out = capsys.readouterr().out
     assert "LUCK" in out and "MEBL" in out and "no orders" in out
+    assert list((tmp_path / "reports").glob("20*.html"))
+    con = db.connect(tmp_path / "x.db")
+    assert con.execute("SELECT COUNT(*) FROM signals").fetchone()[0] == 4  # 2 stocks x 2
 
 
 def test_analyze_bad_llm_exits_2(monkeypatch, tmp_path):

@@ -152,11 +152,11 @@ IndusSignal/
 
 **Modules:** [[fundamentals.py]], [[signals.py]], [[tracker.py]], [[report.py]] · **Reqs:** FR-FUND-01…03, FR-SIG-01…06, FR-EVAL-03/04, FR-UI-02…04, NFR-10, NFR-12
 
-- [ ] `fundamentals.py`: screener P/E, yield, ROE; config overrides win; sector-median + tanh score → [[Fundamentals Score]]; snapshot saved daily to `fundamentals_snapshots`
-- [ ] `signals.py`: weighted average over **available** factors ([[Signal Scoring]]); thresholds; confidence ([[Confidence]]); BUY → stop, target, size ([[Risk and Position Sizing]]); config overrides with note (FR-SIG-06)
-- [ ] `tracker.py`: insert into `signals` (incl. `news_model`, `model_version`); fill `ret_5d` / `ret_20d` later
-- [ ] `report.py`: terminal table; dated HTML + Markdown; reasons, top headlines, risk levels, ML vs baseline, stale inputs, data gaps, gap risk, config hash + data dates + model version (NFR-10); "not financial advice"; statement that news / fundamentals / long horizon are proven only by paper tracking
-- [ ] `main.py analyze` wires the full pipeline
+- [x] `fundamentals.py`: screener P/E, yield, ROE; config overrides win; sector-median + tanh score → [[Fundamentals Score]]; snapshot saved daily to `fundamentals_snapshots`
+- [x] `signals.py`: weighted average over **available** factors ([[Signal Scoring]]); thresholds; confidence ([[Confidence]]); BUY → stop, target, size ([[Risk and Position Sizing]]); config overrides with note (FR-SIG-06)
+- [x] `tracker.py`: insert into `signals` (incl. `news_model`, `model_version`); fill `ret_5d` / `ret_20d` later
+- [x] `report.py`: terminal table; dated HTML + Markdown; reasons, top headlines, risk levels, ML vs baseline, stale inputs, data gaps, gap risk, config hash + data dates + model version (NFR-10); "not financial advice"; statement that news / fundamentals / long horizon are proven only by paper tracking
+- [x] `main.py analyze` wires the full pipeline
 - Tests: **worked example → 666 shares** (AC-6); missing factor doesn't pull score to 0; thresholds at exactly ±0.25; confidence bands; size never > 20%; override applied with note; report contains disclaimer
 
 **Exit check:** every BUY has reasons, stop, size the user agrees with; `demo` writes full report offline.

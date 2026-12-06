@@ -13,7 +13,10 @@ updated: 2026-12-06
 > **Phase 3 done** (branch `phase-3`): [[ml_model.py]] `tested`, 58 tests. Live walk-forward 55.3% vs baseline 66.5% → ML off (edge gate working). **Exit check:** accuracy shown next to baseline ✅; planted-leak test catches leak ✅.
 > **Phase 4 built** (branch `phase-4`): [[news.py]], [[sentiment.py]], [[llm.py]], [[macro.py]] `tested`; [[dashboard.py]] Settings page `written`; thin `main.py analyze [--no-news] [--no-macro] [--llm]` prints factor scores + top 3 headlines. 99 tests. Sector sensitivity table drafted + approved by user.
 > **Exit check:** `analyze --no-news` ✅; top headlines sensible (keywords) ✅; dashboard on 127.0.0.1 ✅; Qwen $0 run pending (model not downloaded yet; Gemini 3.5 Flash-Lite in use, live run OK, $0.002); switching model from Settings page in browser — user to confirm.
-> Next: **Phase 5 — Fundamentals, signals, tracking, reports.**
+> **Phase 5 built** (branch `phase-5`): [[fundamentals.py]], [[signals.py]], [[tracker.py]], [[report.py]] `tested`; `analyze` = full pipeline → signals table + dated report; `demo` writes full report offline (AC-1). 125 tests. 666-share worked example is a test (AC-6).
+> First live run 2026-12-06: no BUY; LUCK long + SYS long SELL. Brent ticker `BZ=F` returned no data (scored 0).
+> **Exit check:** demo report offline ✅; "every BUY has reasons, stop, size you agree with" — user to review demo/live reports.
+> Next: **Phase 6 — Run daily + evaluate.**
 
 Live module table: ![[Vault Dashboard.base#Modules]]
 
