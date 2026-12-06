@@ -10,6 +10,7 @@ source: SRS §5
 python main.py analyze [--symbols ENGRO LUCK] [--no-news] [--no-macro]
 python main.py backtest ENGRO
 python main.py evaluate        # score past signals against what happened
+python main.py daily           # scheduled run (launchd): skip w/o new bar, backup, Telegram
 python main.py demo            # full run on synthetic data, offline
 python main.py export signals   # any DB table → CSV
 python main.py analyze --llm ollama/qwen3:8b   # override news model

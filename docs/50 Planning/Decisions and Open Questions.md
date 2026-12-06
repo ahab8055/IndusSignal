@@ -89,4 +89,9 @@ Append dated entries: `YYYY-MM-DD — decision — why`.
 - 2026-12-06 — `signals` upsert on (date, symbol, horizon): same-day rerun replaces; `shares` not stored
 
 ## Still open (Phase 5)
-- [ ] Brent `BZ=F` gave no yfinance data on 2026-12-06 — retry; else switch ticker
+- [x] Brent `BZ=F` gave no yfinance data on 2026-12-06 — transient (yfinance cookie timeouts); worked on retry, ticker kept
+- 2026-12-06 — Signals + reports dated by latest price bar, not run date → exact "no new bar" skip; old run-dated rows (2026-12-06) deleted
+- 2026-12-06 — Separate `daily` command (analyze stays manual); launchd Mon–Fri 17:30 PKT, installed — user decision
+- 2026-12-06 — Telegram built now, token later — user decision; plain text messages, token never logged
+- 2026-12-06 — Incremental price fetch (last stored bar − 10 days) to meet NFR-01; parallel fetch not needed yet
+- 2026-12-06 — evaluate: SELL scored as drop avoided; costs = round trip on Rs 200k (account × max position)

@@ -21,6 +21,7 @@ log = logging.getLogger(__name__)
 
 OHLCV = ["open", "high", "low", "close", "volume"]
 GAP_WARN = 0.15
+OVERLAP_DAYS = 10
 
 
 class DataSourceError(RuntimeError):
@@ -60,7 +61,8 @@ def fetch_raw(con: sqlite3.Connection, symbol: str, days: int, today: dt.date | 
               csv_dir: str | Path = "data/csv") -> pd.DataFrame:
     """Unadjusted clean bars for the last `days` calendar days.
 
-    Order: data/csv/SYMBOL.csv (FR-DATA-02) -> DB if fetched today (FR-DATA-04) -> psxdata.
+    Order: data/csv/SYMBOL.csv (FR-DATA-02) -> DB if fetched today (FR-DATA-04) -> psxdata
+    (only recent bars when the DB already holds the history).
     """
     today = today or dt.date.today()
     start = today - dt.timedelta(days=days)
@@ -75,11 +77,18 @@ def fetch_raw(con: sqlite3.Connection, symbol: str, days: int, today: dt.date | 
     if last == today.isoformat():
         return _from_db(con, symbol, start)
 
-    df = clean(psxdata.stocks(symbol, start=start, end=today), f"psxdata {symbol}")
+    # Raw bars never change once stored, so with full history in the DB only the last few
+    # days are fetched (NFR-01). Overlap re-fetches recent bars in case PSX corrected them.
+    first, last_bar = con.execute("SELECT MIN(date), MAX(date) FROM prices WHERE symbol = ? "
+                                  "AND source = ?", (symbol, "psxdata")).fetchone()
+    incremental = first is not None and first <= (start + dt.timedelta(days=7)).isoformat()
+    fetch_from = (dt.date.fromisoformat(last_bar) - dt.timedelta(days=OVERLAP_DAYS)
+                  if incremental else start)
+    df = clean(psxdata.stocks(symbol, start=fetch_from, end=today), f"psxdata {symbol}")
     if df.empty:
         raise ValueError(f"psxdata returned no rows for {symbol}")
     _store(con, symbol, df, "psxdata", today)
-    return df
+    return _from_db(con, symbol, start) if incremental else df
 
 
 def adjust(raw: pd.DataFrame, actions: Iterable[CorporateAction]) -> pd.DataFrame:

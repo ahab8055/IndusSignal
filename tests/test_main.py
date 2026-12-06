@@ -79,6 +79,7 @@ def test_analyze_no_news_no_macro_offline(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(prices, "get_watchlist_prices",
                         lambda con, syms, *a, **k: ({s: make_ohlcv(s, 300) for s in syms}, []))
     monkeypatch.setattr(ml_model, "load_or_train", lambda *a, **k: {"edge": False})
+    monkeypatch.setattr(prices, "get_index", no_network)  # failure only warns
     monkeypatch.setattr(news, "collect", no_network)
     monkeypatch.setattr(macro, "changes", no_network)
     rc = main.main(["--config", str(ROOT / "config.yaml"), "--db", str(tmp_path / "x.db"),
@@ -102,3 +103,72 @@ def test_analyze_bad_llm_exits_2(monkeypatch, tmp_path):
     monkeypatch.setattr(ml_model, "load_or_train", lambda *a, **k: {"edge": False})
     assert main.main(["--config", str(ROOT / "config.yaml"), "--db", str(tmp_path / "x.db"),
                       "analyze", "--llm", "bogus/x", "--no-macro"]) == 2
+
+
+def _offline(monkeypatch, tmp_path):
+    from psxbot import ml_model
+    from psxbot.synthetic import make_ohlcv
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(prices, "get_watchlist_prices",
+                        lambda con, syms, *a, **k: ({s: make_ohlcv(s, 300, end=END)
+                                                     for s in syms[:2]}, []))
+    monkeypatch.setattr(prices, "get_index", lambda *a, **k: None)
+    monkeypatch.setattr(ml_model, "load_or_train", lambda *a, **k: {"edge": False})
+    monkeypatch.setattr(main.fundamentals.psxdata, "screener", _boom)
+    monkeypatch.setattr(main.news, "collect", lambda *a, **k: False)
+    monkeypatch.setattr(main.macro, "changes", lambda *a, **k: {})
+    sent = []
+    monkeypatch.setattr(main.alerts, "send", lambda text: sent.append(text) or True)
+    return sent
+
+
+END = __import__("datetime").date(2026, 12, 4)
+
+
+def _boom(*a, **k):
+    raise ConnectionError("offline")
+
+
+def _daily(tmp_path):
+    return main.main(["--config", str(ROOT / "config.yaml"), "--db", str(tmp_path / "x.db"),
+                      "daily"])
+
+
+def test_nfr02_daily_runs_backs_up_and_skips_without_new_bar(monkeypatch, tmp_path):
+    sent = _offline(monkeypatch, tmp_path)
+    assert _daily(tmp_path) == 0
+    assert len(sent) == 1 and "PSX signals 2026-12-04" in sent[0]
+    assert list((tmp_path / "backups").glob("psxbot_*.db"))
+    con = db.connect(tmp_path / "x.db")
+    assert {r[0] for r in con.execute("SELECT DISTINCT date FROM signals")} == {"2026-12-04"}
+    con.close()
+    assert _daily(tmp_path) == 0  # same bar again: weekend / holiday
+    assert len(sent) == 1  # no second summary
+    log_text = next((tmp_path / "logs").glob("run_*.log")).read_text()
+    assert "skipped: no new bar" in log_text
+
+
+def test_fr_ui_05_daily_failure_sends_alert(monkeypatch, tmp_path):
+    sent = _offline(monkeypatch, tmp_path)
+    monkeypatch.setattr(main, "_run", lambda *a, **k: (_ for _ in ()).throw(
+        RuntimeError("psx down")))
+    assert _daily(tmp_path) == 1
+    assert len(sent) == 1 and "FAILED" in sent[0] and "psx down" in sent[0]
+
+
+def test_fr_eval_04_evaluate_command(monkeypatch, tmp_path, capsys):
+    monkeypatch.chdir(tmp_path)
+    assert main.main(["--config", str(ROOT / "config.yaml"), "--db", str(tmp_path / "x.db"),
+                      "evaluate"]) == 0
+    assert "AC-8 needs >= 60" in capsys.readouterr().out
+
+
+def test_setup_logging_prunes_after_90_days(tmp_path):
+    import datetime as dt
+    old = tmp_path / f"run_{dt.date.today() - dt.timedelta(days=91)}.log"
+    recent = tmp_path / f"run_{dt.date.today() - dt.timedelta(days=10)}.log"
+    old.write_text("x")
+    recent.write_text("x")
+    main.setup_logging(tmp_path)
+    assert not old.exists() and recent.exists()

@@ -22,3 +22,4 @@ Get OHLCV from local CSV, psxdata or synthetic data; clean it. Output: date-inde
 
 - Corporate-action code lives in `prices.py` (`adjust`, `gap_warnings`) — small, no separate `corporate.py`.
 - `demo` + `export` only so far; `main.py` 90-day log pruning deferred to Phase 6.
+- Phase 6: incremental fetch — with full history in DB, only bars from last stored date − 10 days are downloaded (raw bars don't change). 20-stock run 5:13 cold → 4:00 warm (NFR-01 < 5 min).

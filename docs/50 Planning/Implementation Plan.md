@@ -171,12 +171,12 @@ IndusSignal/
 
 **Modules:** [[main.py]], [[tracker.py]], `alerts.py` · **Reqs:** FR-EVAL-04, FR-UI-05, NFR-01, NFR-02
 
-- [ ] `main.py evaluate`: hit rate + avg return per horizon vs KSE-100 after costs
-- [ ] `alerts.py`: Telegram Bot API (token + chat id in `.env`); failure alert on any exception; daily summary after success
-- [ ] Skip run when no new bar (holiday / weekend); log "skipped"
-- [ ] Daily DB backup at end of run
-- [ ] `launchd` plist (`~/Library/LaunchAgents/com.indussignal.daily.plist`), weekdays ~16:30 PKT; README install steps
-- [ ] Timing check: full run 20 stocks < 5 min (NFR-01)
+- [x] `main.py evaluate`: hit rate + avg return per horizon vs KSE-100 after costs
+- [x] `alerts.py`: Telegram Bot API (token + chat id in `.env`); failure alert on any exception; daily summary after success
+- [x] Skip run when no new bar (holiday / weekend); log "skipped"
+- [x] Daily DB backup at end of run
+- [x] `launchd` plist (`~/Library/LaunchAgents/com.indussignal.daily.plist`), weekdays ~16:30 PKT; README install steps
+- [x] Timing check: full run 20 stocks < 5 min (NFR-01)
 - Tests: evaluate on synthetic logged signals; alert sent on raised exception (mock HTTP); skip logic
 
 **Exit check:** runs unattended for 5 trading days; Telegram summary arrives; kill network once → failure alert arrives.

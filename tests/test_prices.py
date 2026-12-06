@@ -27,10 +27,11 @@ def _raw(n=5, close=110.0, start="2026-11-27"):
 
 class FakePsx:
     def __init__(self, frames=None, fail=()):
-        self.frames, self.fail, self.calls = frames or {}, set(fail), []
+        self.frames, self.fail, self.calls, self.starts = frames or {}, set(fail), [], []
 
     def __call__(self, symbol, start=None, end=None, cache=True):
         self.calls.append(symbol)
+        self.starts.append(start)
         if symbol in self.fail:
             raise ConnectionError("down")
         return self.frames.get(symbol, _raw())
@@ -77,6 +78,17 @@ def test_fr_data_01_04_download_stored_and_same_day_rerun_cached(con, fake, tmp_
     pd.testing.assert_frame_equal(a, b, check_freq=False)
     prices.fetch_raw(con, "LUCK", 30, TODAY + dt.timedelta(days=1), tmp_path)
     assert fake.calls == ["LUCK", "LUCK"]  # next day re-downloads
+
+
+def test_nfr01_next_day_fetches_only_recent_bars(con, fake, tmp_path):
+    fake.frames["LUCK"] = _raw(n=30, start="2026-10-26")
+    prices.fetch_raw(con, "LUCK", 40, TODAY, tmp_path)
+    assert fake.starts[0] == TODAY - dt.timedelta(days=40)  # first time: full window
+    fake.frames["LUCK"] = _raw(n=6, close=120.0, start="2026-11-30")  # incl. new bar 12-07
+    df = prices.fetch_raw(con, "LUCK", 40, dt.date(2026, 12, 7), tmp_path)
+    assert fake.starts[1] == dt.date(2026, 12, 4) - dt.timedelta(days=prices.OVERLAP_DAYS)
+    assert df.index.min() == pd.Timestamp("2026-10-28")  # old history read from DB
+    assert df.index.max() == pd.Timestamp("2026-12-07") and df.close.iloc[-1] == 120.0
 
 
 def _bonus():

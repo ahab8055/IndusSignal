@@ -16,7 +16,9 @@ updated: 2026-12-06
 > **Phase 5 built** (branch `phase-5`): [[fundamentals.py]], [[signals.py]], [[tracker.py]], [[report.py]] `tested`; `analyze` = full pipeline → signals table + dated report; `demo` writes full report offline (AC-1). 125 tests. 666-share worked example is a test (AC-6).
 > First live run 2026-12-06: no BUY; LUCK long + SYS long SELL. Brent ticker `BZ=F` returned no data (scored 0).
 > **Exit check:** demo report offline ✅; "every BUY has reasons, stop, size you agree with" — user to review demo/live reports.
-> Next: **Phase 6 — Run daily + evaluate.**
+> **Phase 6 built** (branch `phase-6`): `main.py daily` + `evaluate`, [[alerts.py]] (Telegram), incremental price fetch, log pruning, backups. launchd job installed (Mon–Fri 17:30 PKT). 135 tests. NFR-01: 20 stocks 4:00 warm (5:13 cold first run).
+> **Exit check pending (user):** Telegram token + chat id → summary arrives; network off → failure alert; 5 unattended trading days. AC-8 after 60 trading days logged.
+> Next: **Phase 7 — Full dashboard.**
 
 Live module table: ![[Vault Dashboard.base#Modules]]
 

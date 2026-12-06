@@ -39,3 +39,23 @@ def test_returns_wait_for_future_bars(tmp_path):
     tracker.log(con, [Signal("MEBL", "short", "BUY", 0.5, "High", 1.0)],
                 df.index[-3].date(), None, None)
     assert tracker.fill_returns(con, CFG) == 0
+
+
+def test_fr_eval_04_evaluate_after_costs_vs_benchmark(tmp_path):
+    import pandas as pd
+
+    con = db.connect(tmp_path / "t.db")
+    df = make_ohlcv("MEBL", 60, end=dt.date(2026, 12, 4))
+    prices._store(con, "MEBL", df, "synthetic", dt.date(2026, 12, 4))
+    idx = pd.DataFrame({"index_name": "KSE100", "date": df.index.date.astype(str),
+                        "close": 1000.0, "fetched_at": "2026-12-04"})  # flat benchmark
+    db.upsert_df(con, "index_prices", idx, ["index_name", "date"])
+    day = df.index[30].date()
+    tracker.log(con, [Signal("MEBL", "short", "BUY", 0.5, "High", 100.0)], day, None, None)
+    ev = tracker.evaluate(con, CFG).set_index(["horizon", "action"])
+    r = ev.loc[("short", "BUY")]
+    raw = df.close.iloc[35] / df.close.iloc[30] - 1
+    assert r.signals == 1 and r.avg_return == pytest.approx(raw)
+    assert r.after_costs < r.avg_return  # round-trip costs taken off
+    assert r.benchmark == 0 and r.excess == pytest.approx(r.after_costs)
+    assert ev.loc[("long", "SELL")].signals == 0

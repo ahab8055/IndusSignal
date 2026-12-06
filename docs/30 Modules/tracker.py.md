@@ -18,3 +18,4 @@ Log every signal; record actual return after 5 and 20 trading days. Output: `sig
 ## Built (Phase 5, 2026-12-06)
 - `log` upserts on (date, symbol, horizon): same-day rerun replaces. `fill_returns` uses adjusted closes, 5 / 20 trading days. `stats`: short → ret_5d, long → ret_20d; hit = BUY up / SELL down.
 - `shares` not stored (no column); rebuildable from price/stop/config.
+- Phase 6: `evaluate` — per horizon × BUY/SELL: hit rate, avg return, after round-trip costs (Rs 200k trade), KSE-100 over same bars, excess. SELL return = −ret (drop avoided).

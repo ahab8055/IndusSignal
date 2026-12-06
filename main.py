@@ -1,5 +1,6 @@
 """CLI entry point. FR-UI-01. Commands: demo (FR-DATA-05), export (FR-EVAL-03),
-backtest (FR-EVAL-01/02), train (FR-ML-03..05), analyze (FR-SIG, FR-UI-02..04)."""
+backtest (FR-EVAL-01/02), train (FR-ML-03..05), analyze (FR-SIG, FR-UI-02..04),
+daily (NFR-02, FR-UI-05), evaluate (FR-EVAL-04)."""
 
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ import pandas as pd
 from dotenv import load_dotenv
 
 from psxbot import (
+    alerts,
     backtest,
     db,
     fundamentals,
@@ -33,9 +35,12 @@ from psxbot.synthetic import make_ohlcv
 log = logging.getLogger("psxbot")
 
 
-def setup_logging(log_dir: str | Path = "logs") -> None:
-    # shortcut: no 90-day log pruning yet, added with the daily run in Phase 6.
+def setup_logging(log_dir: str | Path = "logs", keep_days: int = 90) -> None:
     Path(log_dir).mkdir(parents=True, exist_ok=True)
+    cutoff = f"run_{dt.date.today() - dt.timedelta(days=keep_days)}.log"
+    for old in Path(log_dir).glob("run_*.log"):
+        if old.name < cutoff:  # ISO dates sort as text
+            old.unlink()
     logging.basicConfig(
         level=logging.INFO, force=True,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
@@ -44,10 +49,17 @@ def setup_logging(log_dir: str | Path = "logs") -> None:
     )
 
 
+def _bar_date(frames: dict[str, pd.DataFrame]) -> dt.date:
+    """Signals are dated by the latest price bar they use, not the run date."""
+    return max(df.index[-1].date() for df in frames.values())
+
+
 def _run(cfg, con, frames: dict[str, pd.DataFrame], today: dt.date, warnings: list[str], *,
          ml_meta: dict | None = None, news_choice: str | None = None, use_macro: bool = False,
-         use_fund: bool = False, demo: bool = False, config_paths: tuple = ()) -> int:
+         use_fund: bool = False, demo: bool = False,
+         config_paths: tuple = ()) -> tuple[list[signals.Signal], Path]:
     """Factors -> signals (FR-SIG) -> signals table (FR-EVAL-03/04) -> report (FR-UI-02..04)."""
+    bar = _bar_date(frames)
     ml = ml_model.scores(ml_meta, frames) if ml_meta else {}
     news_sc: dict = {}
     if news_choice and news.collect(con, cfg, today):
@@ -73,9 +85,9 @@ def _run(cfg, con, frames: dict[str, pd.DataFrame], today: dt.date, warnings: li
             t, reasons = technical.score(df, h)
             sigs.append(signals.build(sym, h, {"technical": t, **common}, price, atr, cfg,
                                       reasons))
-    tracker.log(con, sigs, today, (ml_meta or {}).get("version"), news_choice)
+    tracker.log(con, sigs, bar, (ml_meta or {}).get("version"), news_choice)
     tracker.fill_returns(con, cfg)
-    ctx = {"title": f"PSX signals {today}" + (" (DEMO)" if demo else ""), "date": today,
+    ctx = {"title": f"PSX signals {bar}" + (" (DEMO)" if demo else ""), "date": bar,
            "demo": demo, "signals": sigs, "news_model": news_choice,
            "headlines": {s: v[1] for s, v in news_sc.items()},
            "ml": ml_meta or {"reason": "ML off for this run."},
@@ -86,7 +98,7 @@ def _run(cfg, con, frames: dict[str, pd.DataFrame], today: dt.date, warnings: li
     print(f"{ctx['title']} — signals only, no orders. Not financial advice.\n")
     print(report.table(sigs))
     print(f"\nReport: {md}  {html_path}")
-    return 0
+    return sigs, md
 
 
 def cmd_demo(args: argparse.Namespace) -> int:
@@ -99,8 +111,9 @@ def cmd_demo(args: argparse.Namespace) -> int:
         df = make_ohlcv(sym, 300, end=today)
         prices._store(con, sym, df, "synthetic", today)
         frames[sym] = prices.adjust(df, [a for a in cfg.corporate_actions if a.symbol == sym])
-    return _run(cfg, con, frames, today, args.warnings, demo=True,
-                config_paths=(args.config, "user_settings.yaml"))
+    _run(cfg, con, frames, today, args.warnings, demo=True,
+         config_paths=(args.config, "user_settings.yaml"))
+    return 0
 
 
 def cmd_backtest(args: argparse.Namespace) -> int:
@@ -141,24 +154,78 @@ def cmd_train(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_analyze(args: argparse.Namespace) -> int:
-    """AC-2: live signals for the watchlist with reasons, stop, size. Never places orders."""
+def _live(args: argparse.Namespace, *, symbols: list[str] | None = None, llm_cli=None,
+          no_news=False, no_macro=False, no_fund=False, skip_if_logged=False):
+    """Live pipeline shared by analyze and daily. None when skipped (no new bar)."""
     cfg = load_config(args.config)
     con = db.connect(args.db)
     today = dt.date.today()
-    syms = [s.upper() for s in args.symbols] if args.symbols else cfg.watchlist
-    choice = None if args.no_news else llm.resolve_choice(args.llm, cfg)
+    syms = [s.upper() for s in symbols] if symbols else cfg.watchlist
+    choice = None if no_news else llm.resolve_choice(llm_cli, cfg)
     if choice and choice != llm.KEYWORDS:
         llm.parse_choice(choice)  # bad --llm -> ValueError -> exit 2 before any download
     frames, failures = prices.get_watchlist_prices(con, syms, cfg.lookback_days,
                                                    cfg.corporate_actions)
+    if not frames:
+        raise RuntimeError(f"No price data for any stock ({', '.join(failures)})")
     if failures:
         log.warning("Price data failed, no signal: %s", ", ".join(failures))
+    bar = _bar_date(frames)
+    if skip_if_logged and con.execute("SELECT 1 FROM signals WHERE date = ? LIMIT 1",
+                                      (bar.isoformat(),)).fetchone():
+        log.info("skipped: no new bar since %s (holiday/weekend)", bar)
+        return None
+    try:
+        prices.get_index(con, cfg.benchmark, cfg.lookback_days)  # for evaluate (FR-EVAL-04)
+    except Exception as e:  # benchmark is for evaluation only; never block signals
+        log.warning("%s download failed: %s", cfg.benchmark, e)
     trade_value = cfg.risk.account_pkr * cfg.risk.max_position
     meta = ml_model.load_or_train(frames, cfg.costs, trade_value, today)
-    return _run(cfg, con, frames, today, args.warnings, ml_meta=meta, news_choice=choice,
-                use_macro=not args.no_macro, use_fund=not args.no_fundamentals,
-                config_paths=(args.config, "user_settings.yaml"))
+    sigs, md = _run(cfg, con, frames, today, args.warnings, ml_meta=meta, news_choice=choice,
+                    use_macro=not no_macro, use_fund=not no_fund,
+                    config_paths=(args.config, "user_settings.yaml"))
+    return con, bar, sigs, md
+
+
+def cmd_analyze(args: argparse.Namespace) -> int:
+    """AC-2: live signals for the watchlist with reasons, stop, size. Never places orders."""
+    _live(args, symbols=args.symbols, llm_cli=args.llm, no_news=args.no_news,
+          no_macro=args.no_macro, no_fund=args.no_fundamentals)
+    return 0
+
+
+def cmd_daily(args: argparse.Namespace) -> int:
+    """Scheduled run (launchd, NFR-02): skip without a new bar, full pipeline, backup,
+    Telegram summary; any failure -> Telegram alert + exit 1 (FR-UI-05)."""
+    try:
+        out = _live(args, skip_if_logged=True)
+        if out is None:
+            return 0
+        con, bar, sigs, md = out
+        db.backup(con)
+        alerts.send(alerts.summary(sigs, bar, md, len(args.warnings)))
+        return 0
+    except Exception as e:  # noqa: BLE001 - every failure must alert
+        log.exception("Daily run failed")
+        alerts.send(alerts.failure(e))
+        return 1
+
+
+def cmd_evaluate(args: argparse.Namespace) -> int:
+    """FR-EVAL-04 / AC-8: logged signals vs what happened, after costs, vs benchmark."""
+    cfg = load_config(args.config)
+    con = db.connect(args.db)
+    ev = tracker.evaluate(con, cfg)
+    n = tracker.days_logged(con)
+    print(f"Paper tracking: {n} signal days logged (AC-8 needs >= 60). "
+          f"Short = 5-day return, long = 20-day; SELL return = drop avoided.\n")
+    pct = ["hit_rate", "avg_return", "after_costs", "benchmark", "excess"]
+    shown = ev.copy()
+    for c in pct:
+        if c in shown:
+            shown[c] = shown[c].map(lambda x: "n/a" if pd.isna(x) else f"{100 * x:+.2f}%")
+    print(shown.fillna("n/a").to_string(index=False))
+    return 0
 
 
 def cmd_export(args: argparse.Namespace) -> int:
@@ -187,6 +254,10 @@ def main(argv: list[str] | None = None) -> int:
     an.add_argument("--no-fundamentals", action="store_true", help="skip PSX screener")
     an.add_argument("--llm", help="news model: provider/model or 'keywords' (overrides settings)")
     an.set_defaults(fn=cmd_analyze)
+    sub.add_parser("daily", help="scheduled run: skip if no new bar, backup, Telegram"
+                   ).set_defaults(fn=cmd_daily)
+    sub.add_parser("evaluate", help="hit rate + return after costs vs KSE-100"
+                   ).set_defaults(fn=cmd_evaluate)
     ex = sub.add_parser("export", help="write a DB table to CSV")
     ex.add_argument("table")
     ex.add_argument("--out")

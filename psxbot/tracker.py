@@ -14,6 +14,7 @@ import pandas as pd
 
 from psxbot import db, prices
 from psxbot.config import Config
+from psxbot.costs import side_cost
 from psxbot.signals import Signal
 
 HORIZONS = {"ret_5d": 5, "ret_20d": 20}  # trading days
@@ -69,3 +70,51 @@ def stats(con: sqlite3.Connection) -> pd.DataFrame:
                     "hit_rate": hit.mean() if len(d) else None,
                     "avg_return": signed.mean() if len(d) else None})
     return pd.DataFrame(out)
+
+
+def _index_returns(con: sqlite3.Connection, name: str, dates: pd.Series,
+                   n: int) -> pd.Series:
+    """Benchmark return over the same n bars after each signal date; NaN if not yet known."""
+    idx = db.read_df(con, "SELECT date, close FROM index_prices WHERE index_name = ? "
+                          "ORDER BY date", (name,))
+    if idx.empty:
+        return pd.Series(float("nan"), index=dates.index)
+    close = idx.set_index(pd.to_datetime(idx.date)).close
+    out = []
+    for d in dates:
+        pos = close.index.searchsorted(pd.Timestamp(d), side="right") - 1
+        ok = pos >= 0 and pos + n < len(close)
+        out.append(close.iloc[pos + n] / close.iloc[pos] - 1 if ok else float("nan"))
+    return pd.Series(out, index=dates.index)
+
+
+def evaluate(con: sqlite3.Connection, cfg: Config) -> pd.DataFrame:
+    """FR-EVAL-04 / AC-8: per horizon + action, hit rate and return after round-trip costs
+    next to the benchmark over the same bars. SELL return = what selling avoided (-ret)."""
+    fill_returns(con, cfg)
+    df = db.read_df(con, "SELECT date, horizon, action, price, ret_5d, ret_20d FROM signals "
+                         "WHERE action != 'HOLD'")
+    trade_value = cfg.risk.account_pkr * cfg.risk.max_position
+    rows = []
+    for h, col in (("short", "ret_5d"), ("long", "ret_20d")):
+        for act in ("BUY", "SELL"):
+            d = df[(df.horizon == h) & (df.action == act) & df[col].notna()]
+            if d.empty:
+                rows.append({"horizon": h, "action": act, "signals": 0})
+                continue
+            sign = 1 if act == "BUY" else -1
+            ret = sign * d[col]
+            cost = [2 * side_cost(p, trade_value / p, cfg.costs) / trade_value for p in d.price]
+            bench = sign * _index_returns(con, cfg.benchmark, d.date, HORIZONS[col])
+            after = ret - cost
+            rows.append({"horizon": h, "action": act, "signals": len(d),
+                         "hit_rate": float((ret > 0).mean()), "avg_return": float(ret.mean()),
+                         "after_costs": float(after.mean()),
+                         "benchmark": float(bench.mean()) if bench.notna().any() else None,
+                         "excess": float((after - bench).mean()) if bench.notna().any()
+                         else None})
+    return pd.DataFrame(rows)
+
+
+def days_logged(con: sqlite3.Connection) -> int:
+    return con.execute("SELECT COUNT(DISTINCT date) FROM signals").fetchone()[0]
