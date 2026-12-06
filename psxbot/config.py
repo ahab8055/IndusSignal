@@ -36,6 +36,16 @@ class Config(BaseModel):
     risk: Risk
     costs: dict[str, Any]
     corporate_actions: list[CorporateAction] = []
+    # Phase 4: news + LLM (FR-NEWS-01..04, NFR-11), macro (FR-MACRO-01..03)
+    companies: dict[str, dict[str, Any]] = {}
+    sector_keywords: dict[str, list[str]] = {}
+    market_keywords: list[str] = []
+    news: dict[str, Any] = {}
+    news_llm: str = "keywords"
+    llm_monthly_cap_usd: float = Field(default=5, ge=0)
+    cloud_models: list[dict[str, Any]] = []
+    macro: dict[str, Any] = {}
+    sector_sensitivity: dict[str, dict[str, float]] = {}
 
     @field_validator("weights")
     @classmethod

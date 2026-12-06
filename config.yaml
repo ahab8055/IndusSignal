@@ -42,6 +42,34 @@ corporate_actions:
   # Older than lookback, add if lookback_days grows: MARI bonus 2024-09-16 (-88%),
   # SYS bonus 2022-03-31 (-47%).
 
+# Sector + news keywords per symbol (FR-NEWS-01/02, FR-MACRO-03)
+companies:
+  MEBL:   {sector: banks,       keywords: [Meezan Bank]}
+  LUCK:   {sector: cement,      keywords: [Lucky Cement]}
+  OGDC:   {sector: exploration, keywords: [OGDC, OGDCL, Oil and Gas Development]}
+  PPL:    {sector: exploration, keywords: [Pakistan Petroleum Limited, PPL Pakistan]}
+  MARI:   {sector: exploration, keywords: [Mari Petroleum, Mari Energies]}
+  HUBC:   {sector: power,       keywords: [Hub Power, Hubco]}
+  ENGROH: {sector: fertilizer,  keywords: [Engro]}
+  SYS:    {sector: technology,  keywords: [Systems Limited]}
+sector_keywords:
+  banks: [bank, banks, banking]
+  cement: [cement]
+  exploration: [oil, gas, petroleum, exploration, OMC]
+  power: [power sector, power tariff, power plant, electricity, IPP, IPPs, circular debt]
+  fertilizer: [fertilizer, fertiliser, urea, DAP]
+  technology: [IT exports, software, tech]
+market_keywords: [PSX, KSE-100, KSE100, stock market, bourse, SBP, IMF, budget, inflation, policy rate]
+
+news:
+  lookback_days: 7          # FR-NEWS-05
+  feeds:                    # checked live 2026-12-06
+    - https://www.brecorder.com/feeds/latest-news
+    - https://www.dawn.com/feeds/business
+    - https://tribune.com.pk/feed/business
+  google_news: true         # one Google News RSS query per company keyword
+
+# news_llm: provider/model or "keywords". --llm flag > user_settings.yaml > here.
 news_llm: ollama/qwen3:8b
 llm_monthly_cap_usd: 5
 cloud_models:               # USD per 1M tokens, TODO: confirm prices
@@ -56,7 +84,18 @@ macro:
   sbp_rate_trend: 0         # -1 cutting, 0 flat, +1 hiking
   cpi_yoy: null             # TODO: enter
   imf_status: null
+  tickers: {brent: BZ=F, usdpkr: PKR=X, spx: ^GSPC, gold: GC=F, dxy: DX-Y.NYB}
+  # +1 = factor rising is good for PSX. rate_cut = effect of SBP cutting (x0.3).
+  market_direction: {brent: -1, usdpkr: -1, spx: 1, gold: -1, dxy: -1, rate_cut: 1}
 
-sector_sensitivity: {}      # drafted before Phase 4
+# Replaces market_direction per sector (docs/40 Logic/Economic Score.md).
+# Approved draft 2026-12-06. TODO: confirm/tune.
+sector_sensitivity:
+  banks:       {brent: -0.5, usdpkr: -0.5, spx: 0.5, gold: -0.5, dxy: -0.5, rate_cut: -0.5}
+  cement:      {brent: -1,   usdpkr: -1,   spx: 0.5, gold: -0.5, dxy: -1,   rate_cut: 1}
+  exploration: {brent: 1,    usdpkr: 1,    spx: 0.5, gold: -0.5, dxy: 0,    rate_cut: 0.5}
+  power:       {brent: -0.5, usdpkr: 0.5,  spx: 0.5, gold: -0.5, dxy: 0,    rate_cut: 1}
+  fertilizer:  {brent: -0.5, usdpkr: -0.5, spx: 0.5, gold: -0.5, dxy: -0.5, rate_cut: 1}
+  technology:  {brent: -0.5, usdpkr: 1,    spx: 1,   gold: -0.5, dxy: 0.5,  rate_cut: 0.5}
 fundamentals_overrides: {}
 signal_overrides: {}

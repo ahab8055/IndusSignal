@@ -15,6 +15,7 @@ source: PDR §3
 | [[ml_model.py]] | Features, labels, walk-forward training, predict | Indicator frames, all stocks | Probability, accuracy, baseline, edge flag | FR-ML |
 | [[news.py]] | Fetch RSS + Google News; filter keywords/date | Watchlist keywords | Headlines w/ date, source, link | FR-NEWS-01, 02 |
 | [[sentiment.py]] | Score headlines (keywords or switchable LLM); recency decay | Headlines | Score per stock + market; top 3 headlines | FR-NEWS-03…06 |
+| [[llm.py]] | Switchable LLM client, JSON validation, budget cap | Headline titles, provider/model | Scores or None (→ keywords); `llm_spend` rows | FR-NEWS-04, NFR-07, NFR-11 |
 | [[macro.py]] | Global factor changes; local inputs; sector sensitivity | config, yfinance | Market score, per-sector score | FR-MACRO |
 | [[fundamentals.py]] | Screener values or overrides; score valuation | Symbol, config | Score or None | FR-FUND |
 | [[signals.py]] | Weighted combo, action, confidence, stop, target, size | All factor scores | Signal per stock + horizon | FR-SIG |

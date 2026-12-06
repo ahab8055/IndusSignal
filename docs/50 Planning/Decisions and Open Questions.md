@@ -13,7 +13,7 @@ First four need user decision **before Phase 5**.
 - [x] Risk per trade (default 1%) and max position (default 20%) confirmed
 - [x] Default factor weights accepted or changed → [[Signal Scoring]]
 - [x] Monthly budget for LLM news scoring agreed ($5, all paid providers)
-- [ ] Sector sensitivity table checked vs own PSX knowledge — **due before Phase 4**; table not drafted yet → [[Economic Score]]
+- [x] Sector sensitivity table checked vs own PSX knowledge — draft approved 2026-12-06, values `TODO: tune` → [[Economic Score]]
 - [ ] Every SRS "must" mapped to a module → [[Module Map]], [[Requirements Index]]
 - [x] No-look-ahead + walk-forward accepted as accuracy standard
 - [x] 3-month paper-tracking gate before real money accepted
@@ -28,7 +28,7 @@ First four need user decision **before Phase 5**.
 - [ ] Sales tax rate on commission (15% Sindh assumed) — confirm from contract note
 - [ ] PSX / SECP / NCCPL per-trade levies (0.02% placeholder)
 - [ ] Current per-token prices of cloud LLM models
-- [ ] Draft sector sensitivity table (Phase 4)
+- [x] Draft sector sensitivity table (Phase 4) → done 2026-12-06
 - [x] Is PSX historical table already adjusted? → **No**, raw (2026-12-06)
 - [x] Does `psxdata.stocks("KSE100")` work? → **Yes** (2026-12-06)
 
@@ -74,4 +74,9 @@ Append dated entries: `YYYY-MM-DD — decision — why`.
 - 2026-12-06 — Baseline = training majority class; leak alarm at accuracy > 70%
 - 2026-12-06 — First live ML run has no edge (55.3% vs 66.5%) → ML factor unavailable; not tuned
 - 2026-12-06 — Added scikit-learn + joblib (slow install on user network; user runs installs themselves)
-
+- 2026-12-06 — Sector sensitivity: 6 sectors (banks, cement, exploration, power, fertilizer, technology) × brent/usdpkr/spx/gold/dxy/rate_cut; replaces market direction per sector; SBP part = 0.3 × −trend × rate_cut. Market: brent/usdpkr/gold/dxy −1, spx +1. Draft approved by user → [[Economic Score]]
+- 2026-12-06 — Thin `analyze` in Phase 4 (factor scores only) so exit check `analyze --no-news` runs; Phase 5 adds signals
+- 2026-12-06 — Headlines fanned out: one row per (link, symbol), sector/market stories copied to each stock; scoring = `WHERE symbol=?`
+- 2026-12-06 — LLM scores batches of 20 unique titles; paid model with `null` price is never called (cap can't be enforced)
+- 2026-12-06 — Google News queries carry `(Pakistan OR PSX)` filter; bare `PPL` / `power` keywords dropped — matched US utility + cricket headlines
+- 2026-12-06 — Deps added: openai, feedparser (safe parsing of untrusted XML), yfinance, streamlit

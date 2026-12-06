@@ -62,3 +62,35 @@ def test_fr_ml_04_train_command_reports_accuracy_vs_baseline(monkeypatch, tmp_pa
     out = capsys.readouterr().out
     assert "baseline" in out and "LUCK" in out
     assert list((tmp_path / "models").glob("ml_*.joblib"))
+
+
+def test_analyze_no_news_no_macro_offline(monkeypatch, tmp_path, capsys):
+    from psxbot import macro, ml_model, news
+    from psxbot.synthetic import make_ohlcv
+
+    def no_network(*a, **k):
+        raise AssertionError("must not touch the network")
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(prices, "get_watchlist_prices",
+                        lambda con, syms, *a, **k: ({s: make_ohlcv(s, 300) for s in syms}, []))
+    monkeypatch.setattr(ml_model, "load_or_train", lambda *a, **k: {"edge": False})
+    monkeypatch.setattr(news, "collect", no_network)
+    monkeypatch.setattr(macro, "changes", no_network)
+    rc = main.main(["--config", str(ROOT / "config.yaml"), "--db", str(tmp_path / "x.db"),
+                    "analyze", "--symbols", "luck", "mebl", "--no-news", "--no-macro"])
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "LUCK" in out and "MEBL" in out and "no orders" in out
+
+
+def test_analyze_bad_llm_exits_2(monkeypatch, tmp_path):
+    from psxbot import ml_model
+    from psxbot.synthetic import make_ohlcv
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(prices, "get_watchlist_prices",
+                        lambda con, syms, *a, **k: ({s: make_ohlcv(s, 300) for s in syms}, []))
+    monkeypatch.setattr(ml_model, "load_or_train", lambda *a, **k: {"edge": False})
+    assert main.main(["--config", str(ROOT / "config.yaml"), "--db", str(tmp_path / "x.db"),
+                      "analyze", "--llm", "bogus/x", "--no-macro"]) == 2

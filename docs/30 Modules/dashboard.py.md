@@ -1,7 +1,7 @@
 ---
 title: dashboard.py
 type: module
-status: planned
+status: written
 phase: 4
 requirements: [FR-UI-06]
 tags: [module]
@@ -22,3 +22,8 @@ Streamlit + Plotly web UI. Run: `streamlit run dashboard.py`. Bound to **127.0.0
 - **Read-only** over pipeline output ([[Storage Schema]], cache, backtest output). Only writes `user_settings.yaml` and the `user_trades` table ("record my trade" form). No "run analysis" button. SQLite WAL makes concurrent read/write safe.
 - Never accepts or displays API keys → [[LLM Providers]].
 - Reverses PDR "no server" → [[Tech Stack Decisions]]. Reqs: [[Req - UI]].
+
+## Built (Phase 4, 2026-12-06)
+- Settings page only (`dashboard.py` at repo root): model picker (keywords + `ollama list` + `cloud_models`), keys set/not set, month spend vs cap; Save → `user_settings.yaml`.
+- `.streamlit/config.toml` binds 127.0.0.1 (verified with lsof). AppTest smoke test: page renders, key value never shown, Save writes file.
+- Status `written`: other pages come in Phase 7.

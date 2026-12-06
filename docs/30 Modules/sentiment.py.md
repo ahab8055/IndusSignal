@@ -1,7 +1,7 @@
 ---
 title: sentiment.py
 type: module
-status: planned
+status: tested
 phase: 4
 requirements: [FR-NEWS-03, FR-NEWS-04, FR-NEWS-05, FR-NEWS-06]
 tags: [module]
@@ -19,3 +19,7 @@ Score headlines via keyword list or Claude; apply recency decay. Output: score p
 - Formula → [[News Score]].
 - Exit check: run completes with `--no-news`; switching model via `--llm` and [[dashboard.py]] Settings page both work.
 - Reqs: [[Req - NEWS]].
+
+## Built (Phase 4, 2026-12-06)
+- `keyword_score` (built-in POS/NEG lists, no negation handling), `recency_weight`, `score_unscored` (each unique title scored once per model; LLM failure → keywords for rest of run, retried next run), `stock_score` (weighted mean + top 3 by |score|×weight).
+- LLM calls live in [[llm.py]].

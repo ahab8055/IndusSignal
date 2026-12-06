@@ -1,0 +1,7 @@
+# Dashboard is local only: no login, so never listen beyond this machine (FR-UI-06).
+[server]
+address = "127.0.0.1"
+headless = true
+
+[browser]
+gatherUsageStats = false
