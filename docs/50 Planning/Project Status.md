@@ -9,7 +9,7 @@ updated: 2026-12-06
 > [!info] As of 2026-12-06
 > **Phase 1 done** (branch `phase-1`, local git only): [[config.py]], [[db.py]], [[prices.py]], [[main.py]], `synthetic.py`, `schema.sql` — `tested`. 32 tests + ruff green; `main.py demo` runs offline; live fetch of 8 stocks + KSE100 works.
 > **Exit check passed 2026-12-06:** 5 ENGROH closes match broker app. CI deferred until GitHub repo exists (user).
-> **Phase 2 done** (branch `phase-2`): [[technical.py]], [[backtest.py]], `costs.py`, `main.py backtest` — `tested`, 48 tests. **Exit check pending (user):** RSI14 + SMA50 for 3 stocks vs TradingView/broker.
+> **Phase 2 done** (branch `phase-2`): [[technical.py]], [[backtest.py]], `costs.py`, `main.py backtest` — `tested`, 48 tests. **Exit check passed 2026-12-06:** RSI14 + SMA50 (+ SMA9) for LUCK, ENGROH, MEBL match TradingView exactly.
 > Next: **Phase 3 (ML)** or **Phase 4 (news/macro)** — independent.
 
 Live module table: ![[Vault Dashboard.base#Modules]]
