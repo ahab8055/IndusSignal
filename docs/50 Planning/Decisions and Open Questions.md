@@ -65,3 +65,8 @@ Append dated entries: `YYYY-MM-DD — decision — why`.
 - 2026-12-06 — Corporate-action code kept in `prices.py` (~40 lines), no `corporate.py`
 - 2026-12-06 — Local git only (branch `phase-1`); GitHub repo + push deferred by user; CI file written
 - 2026-12-06 — `ex_flag` warning deferred until screener is used (Phase 5); Phase 1 warns on gap > 15% only
+- 2026-12-06 — Technical score rules fixed (equal-weight parts, RSI contrarian) → [[technical.py]]. SRS gave parts, not formulas
+- 2026-12-06 — Backtest: all-cash integer shares, D+1 open fills, stop-before-target, gap fills at open → [[backtest.py]]
+- 2026-12-06 — `costs.unconfirmed` list in config drives the backtest warning (YAML comments aren't readable)
+- 2026-12-06 — First backtests trail buy-and-hold badly; kept as honest baseline, not tuned
+

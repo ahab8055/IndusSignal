@@ -30,6 +30,7 @@ costs:
   cdc_min_pkr: 5
   levies_pct: 0.0002                # TODO: confirm from contract note
   welcome_rate_until: null          # live sizing only; backtest ignores it
+  unconfirmed: [sales_tax_on_commission, levies_pct]  # backtest warns while non-empty
 
 # Entered by hand; prices adjusted on read (docs/40 Logic/Corporate Actions.md)
 # - {symbol: LUCK, ex_date: 2026-10-15, type: bonus, ratio: 0.10}

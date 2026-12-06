@@ -38,3 +38,14 @@ def test_fr_eval_03_export_command(tmp_path, monkeypatch):
 def test_export_unknown_table_exits_2(tmp_path, monkeypatch, table):
     monkeypatch.chdir(tmp_path)
     assert main.main(["--db", str(tmp_path / "x.db"), "export", table]) == 2
+
+
+def test_fr_eval_02_backtest_command(monkeypatch, tmp_path, capsys):
+    from psxbot.synthetic import make_ohlcv
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(prices, "get_prices", lambda *a, **k: make_ohlcv("LUCK", 500))
+    rc = main.main(["--config", str(ROOT / "config.yaml"), "--db", str(tmp_path / "x.db"),
+                    "backtest", "luck"])
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "buy_and_hold" in out and "costs paid" in out
