@@ -12,7 +12,7 @@ updated: 2026-12-06
 > **Phase 2 done** (branch `phase-2`): [[technical.py]], [[backtest.py]], `costs.py`, `main.py backtest` — `tested`, 48 tests. **Exit check passed 2026-12-06:** RSI14 + SMA50 (+ SMA9) for LUCK, ENGROH, MEBL match TradingView exactly.
 > **Phase 3 done** (branch `phase-3`): [[ml_model.py]] `tested`, 58 tests. Live walk-forward 55.3% vs baseline 66.5% → ML off (edge gate working). **Exit check:** accuracy shown next to baseline ✅; planted-leak test catches leak ✅.
 > **Phase 4 built** (branch `phase-4`): [[news.py]], [[sentiment.py]], [[llm.py]], [[macro.py]] `tested`; [[dashboard.py]] Settings page `written`; thin `main.py analyze [--no-news] [--no-macro] [--llm]` prints factor scores + top 3 headlines. 99 tests. Sector sensitivity table drafted + approved by user.
-> **Exit check:** `analyze --no-news` ✅; top headlines sensible (keywords) ✅; dashboard on 127.0.0.1 ✅; Qwen $0 run — see below; switching model from Settings page in browser — user to confirm.
+> **Exit check:** `analyze --no-news` ✅; top headlines sensible (keywords) ✅; dashboard on 127.0.0.1 ✅; Qwen $0 run pending (model not downloaded yet; Gemini 3.5 Flash-Lite in use, live run OK, $0.002); switching model from Settings page in browser — user to confirm.
 > Next: **Phase 5 — Fundamentals, signals, tracking, reports.**
 
 Live module table: ![[Vault Dashboard.base#Modules]]

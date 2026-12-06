@@ -27,7 +27,7 @@ First four need user decision **before Phase 5**.
 ## Still open
 - [ ] Sales tax rate on commission (15% Sindh assumed) — confirm from contract note
 - [ ] PSX / SECP / NCCPL per-trade levies (0.02% placeholder)
-- [ ] Current per-token prices of cloud LLM models
+- [ ] Current per-token prices of cloud LLM models — Gemini 3.5 Flash-Lite set ($0.30 / $2.50 per 1M, 2026-12-06); others still null
 - [x] Draft sector sensitivity table (Phase 4) → done 2026-12-06
 - [x] Is PSX historical table already adjusted? → **No**, raw (2026-12-06)
 - [x] Does `psxdata.stocks("KSE100")` work? → **Yes** (2026-12-06)
@@ -80,3 +80,4 @@ Append dated entries: `YYYY-MM-DD — decision — why`.
 - 2026-12-06 — LLM scores batches of 20 unique titles; paid model with `null` price is never called (cap can't be enforced)
 - 2026-12-06 — Google News queries carry `(Pakistan OR PSX)` filter; bare `PPL` / `power` keywords dropped — matched US utility + cricket headlines
 - 2026-12-06 — Deps added: openai, feedparser (safe parsing of untrusted XML), yfinance, streamlit
+- 2026-12-06 — Interim news model = `gemini/gemini-3.5-flash-lite` (set in `user_settings.yaml`) until Qwen is downloaded; config default stays Ollama. Model id checked against live `/models` list. First run: 100 headlines, 5 calls, $0.002

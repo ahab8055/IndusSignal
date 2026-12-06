@@ -74,7 +74,7 @@ news_llm: ollama/qwen3:8b
 llm_monthly_cap_usd: 5
 cloud_models:               # USD per 1M tokens, TODO: confirm prices
   - {provider: anthropic, model: claude-haiku-5-5, in_per_m: null, out_per_m: null}
-  - {provider: gemini, model: gemini-flash, in_per_m: null, out_per_m: null}
+  - {provider: gemini, model: gemini-3.5-flash-lite, in_per_m: 0.30, out_per_m: 2.50}  # ai.google.dev pricing 2026-12-06
   - {provider: openai, model: gpt-mini, in_per_m: null, out_per_m: null}
   - {provider: xai, model: grok-mini, in_per_m: null, out_per_m: null}
 
