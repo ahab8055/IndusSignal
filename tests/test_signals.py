@@ -1,8 +1,9 @@
-"""Tests for signal scoring + sizing. FR-SIG-01..06, AC-6."""
+"""Tests for signal scoring + sizing + exit plan. FR-SIG-01..07, AC-6."""
 
 import random
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from psxbot import signals
@@ -90,3 +91,38 @@ def test_override_needs_note(tmp_path):
     bad.write_text("signal_overrides: {LUCK: {action: HOLD, note: ''}}\n")
     with pytest.raises(ValueError):
         load_config(ROOT / "config.yaml", bad)
+
+
+def test_fr_sig_07_plan_buy_uses_signal_levels_and_backtest_holding_time():
+    trades = pd.DataFrame({
+        "entry_date": pd.to_datetime(["2026-01-05", "2026-02-02", "2026-03-02"]),
+        "exit_date": pd.to_datetime(["2026-01-09", "2026-02-12", "2026-03-04"]),
+        "reason": ["target", "stop", "target"]})
+    sig = {"action": "BUY", "horizon": "short", "score": 0.5, "stop": 288.0, "target": 324.0}
+    p = signals.plan(sig, {"close": 300.0}, TH, trades)
+    assert any("324.00" in s for s in p["sell_when"])
+    assert any("288.00" in s for s in p["sell_when"])
+    assert any("-0.25" in s for s in p["sell_when"])  # signal flip is an exit too
+    assert any("+0.25" in s for s in p["buy_when"])   # re-entry condition
+    assert p["typical"]["median_days"] == 4 and p["typical"]["trades"] == 3
+    assert p["typical"]["exits"]["target"] == pytest.approx(2 / 3)
+
+
+def test_fr_sig_07_plan_hold_names_gap_levels_and_weak_factors():
+    sig = {"action": "HOLD", "horizon": "short", "score": 0.05, "stop": None, "target": None,
+           "factor_scores": {"technical": 0.3, "news": -0.4, "ml": None}}
+    p = signals.plan(sig, {"close": 95.0, "sma20": 100.0, "sma50": 90.0}, TH, pd.DataFrame())
+    assert "needs +0.20" in p["buy_when"][0]
+    assert any("SMA20 (100.00)" in s for s in p["buy_when"])
+    assert not any("SMA50" in s for s in p["buy_when"])  # already above it
+    assert any("news -0.40" in s for s in p["buy_when"])
+    assert p["typical"] is None and len(p["sell_when"]) == 1  # no trades, no stop/target
+    unused = signals.plan(sig, {}, TH, None, weights={"technical": 1.0, "news": 0.0})
+    assert not any("news" in s for s in unused["buy_when"])  # weight 0: not blamed
+
+
+def test_fr_sig_07_plan_long_has_no_holding_time_and_sell_is_now():
+    sig = {"action": "SELL", "horizon": "long", "score": -0.4}
+    p = signals.plan(sig, {"close": 90.0, "sma200": 100.0, "sma20": float("nan")}, TH, None)
+    assert p["sell_when"][0].startswith("Now") and p["typical"] is None
+    assert any("200-day average" in s for s in p["buy_when"])

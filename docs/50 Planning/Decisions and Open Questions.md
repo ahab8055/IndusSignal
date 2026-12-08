@@ -68,6 +68,14 @@ Append dated entries: `YYYY-MM-DD — decision — why`.
 - 2026-12-06 — Technical score rules fixed (equal-weight parts, RSI contrarian) → [[technical.py]]. SRS gave parts, not formulas
 - 2026-12-06 — Backtest: all-cash integer shares, D+1 open fills, stop-before-target, gap fills at open → [[backtest.py]]
 - 2026-12-06 — `costs.unconfirmed` list in config drives the backtest warning (YAML comments aren't readable)
+- 2026-12-09 — Web UI rebuilt: React + FastAPI ([[api.py]], [[web]]) replaces Streamlit [[dashboard.py]]; `streamlit` + `plotly` removed. Still 127.0.0.1, no login, single user
+- 2026-12-09 — "No run button, read-only dashboard" (2026-12-05) reversed: web app has Analyze (any PSX symbol, max 10 per run, one run at a time) and watchlist editing → `user_settings.yaml` (FR-UI-07)
+- 2026-12-09 — "How many buy / sell" = estimated buy vs sell pressure from daily bars (FR-TECH-05). PSX publishes no free buyer/seller counts; UI labels it an estimate. Counting app users rejected (multi-user stays out of scope)
+- 2026-12-09 — "When to sell / buy again" = levels + conditions + typical holding days from backtest (FR-SIG-07). No date forecast, no new model: ML factor fails its own edge gate
+- 2026-12-09 — On-demand runs never train the ML model (`allow_train=False`): a hand-picked subset would replace the watchlist model. They use the newest saved model or run with ML off
+- 2026-12-09 — `daily` now skips only when every stock it would analyse is already logged for the bar (was: any row), so an on-demand run cannot cancel the scheduled run
+- 2026-12-09 — On-demand signals go into `signals` like scheduled ones and count in paper tracking. Stocks outside the watchlist get no news factor; added ones get market-wide news until keywords are put in `config.yaml`
+- 2026-12-09 — No login, so API guards: Host header must be 127.0.0.1/localhost (DNS rebinding), no CORS, JSON-only writes, symbols checked against the PSX screener list
 - 2026-12-06 — First backtests trail buy-and-hold badly; kept as honest baseline, not tuned
 - 2026-12-06 — ML label = D+1 open → D+5 close beats round-trip cost on a Rs 200k trade; matches backtest fills
 - 2026-12-06 — Walk-forward trains only on rows whose label date < block start (purge label overlap)

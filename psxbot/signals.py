@@ -1,4 +1,4 @@
-"""Factor scores -> action, confidence, stop, target, size. FR-SIG-01..06.
+"""Factor scores -> action, confidence, stop, target, size, exit plan. FR-SIG-01..07.
 
 Logic: docs/40 Logic/Signal Scoring.md, Confidence.md, Risk and Position Sizing.md.
 Signals only: nothing here places an order.
@@ -7,6 +7,7 @@ Signals only: nothing here places an order.
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from psxbot.config import Config, Risk
@@ -89,3 +90,51 @@ def build(symbol: str, horizon: str, scores: dict[str, float | None], price: flo
         else:
             sig.stop, sig.target, sig.shares = size(price, atr, horizon, cfg.risk)
     return sig
+
+
+def _ok(x) -> bool:
+    return x is not None and not math.isnan(x)
+
+
+def plan(sig: Mapping, levels: Mapping, thresholds: dict[str, float], trades=None,
+         weights: dict[str, float] | None = None) -> dict:
+    """FR-SIG-07: when to sell and when to buy (again), as price levels and score conditions.
+
+    sig: stored signal (action, horizon, score, stop, target, factor_scores).
+    levels: latest indicator row (close, sma20, sma50, sma200).
+    trades: backtest trades of the short strategy -> typical holding time. No date forecast.
+    weights: this horizon's factor weights, so a factor that is not used is never blamed.
+    """
+    act, s, long = sig["action"], sig.get("score") or 0.0, sig["horizon"] == "long"
+    buy_t, sell_t = thresholds["buy"], thresholds["sell"]
+    flip = f"Signal turns SELL: score below {sell_t:+.2f} (now {s:+.2f})"
+    sell, buy = [], []
+    if act == "SELL":
+        sell.append(f"Now: signal is SELL (score {s:+.2f})")
+    elif act == "BUY" and _ok(sig.get("target")) and _ok(sig.get("stop")):
+        sell += [f"Take profit: price reaches target {sig['target']:,.2f}",
+                 f"Cut loss: price falls to stop {sig['stop']:,.2f}", flip]
+    else:
+        sell.append(flip)
+    if act == "BUY":
+        buy.append(f"Now: signal is BUY (score {s:+.2f})")
+        buy.append(f"After you sell: buy again when the score is back above {buy_t:+.2f}")
+    else:
+        buy.append(f"Score rises above {buy_t:+.2f} (now {s:+.2f}, needs {buy_t - s:+.2f})")
+        c = levels.get("close")
+        for key, label in ((("sma200", "200-day average"),) if long else
+                           (("sma20", "SMA20"), ("sma50", "SMA50"))):
+            if _ok(c) and _ok(levels.get(key)) and c < levels[key]:
+                buy.append(f"Helps: close back above {label} ({levels[key]:,.2f})")
+        used = sig.get("factor_scores") or {}
+        used = _available(used, weights) if weights else used
+        weak = sorted((v, k) for k, v in used.items() if v is not None and v < 0)
+        if weak:
+            buy.append("Holding it back: " + ", ".join(f"{k} {v:+.2f}" for v, k in weak))
+    typical = None
+    if not long and trades is not None and len(trades):
+        days = (trades["exit_date"] - trades["entry_date"]).dt.days
+        typical = {"trades": len(trades), "median_days": float(days.median()),
+                   "exits": {k: float(v) for k, v in
+                             trades["reason"].value_counts(normalize=True).items()}}
+    return {"action": act, "score": s, "sell_when": sell, "buy_when": buy, "typical": typical}

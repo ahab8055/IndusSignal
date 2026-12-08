@@ -103,3 +103,14 @@ def test_fr_ml_05_saved_with_date_and_weekly_retrain_guard(frames, tmp_path, mon
     assert calls == []
     ml.load_or_train(frames, COSTS, 200_000, END + dt.timedelta(days=7), tmp_path)
     assert calls == [1]
+
+
+def test_fr_ui_07_on_demand_run_never_trains(frames, tmp_path, monkeypatch):
+    monkeypatch.setattr(ml, "train", lambda *a, **k: pytest.fail("trained"))
+    assert ml.load_or_train(frames, COSTS, 200_000, END, tmp_path, allow_train=False) == {}
+    monkeypatch.undo()
+    ml.train(frames, COSTS, 200_000, END, tmp_path)
+    monkeypatch.setattr(ml, "train", lambda *a, **k: pytest.fail("trained"))
+    old = ml.load_or_train(frames, COSTS, 200_000, END + dt.timedelta(days=30), tmp_path,
+                           allow_train=False)
+    assert old["version"] == "ml_2026-12-04" and "model" in old  # stale model beats retraining

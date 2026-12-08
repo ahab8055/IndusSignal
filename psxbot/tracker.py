@@ -119,3 +119,16 @@ def evaluate(con: sqlite3.Connection, cfg: Config, fill: bool = True) -> pd.Data
 
 def days_logged(con: sqlite3.Connection) -> int:
     return con.execute("SELECT COUNT(DISTINCT date) FROM signals").fetchone()[0]
+
+
+def hit_curve(con: sqlite3.Connection) -> pd.DataFrame:
+    """Cumulative hit rate by signal date, one column per horizon with realised returns."""
+    sig = db.read_df(con, "SELECT date, horizon, action, ret_5d, ret_20d FROM signals "
+                          "WHERE action != 'HOLD'")
+    curves = {}
+    for h, col in (("short", "ret_5d"), ("long", "ret_20d")):
+        d = sig[(sig.horizon == h) & sig[col].notna()].sort_values("date")
+        if not d.empty:
+            by = (d[col] > 0).where(d.action == "BUY", d[col] < 0).groupby(d.date)
+            curves[h] = by.sum().cumsum() / by.size().cumsum()
+    return pd.DataFrame(curves)

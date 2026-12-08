@@ -1,4 +1,4 @@
-"""Indicators + short/long technical scores with reasons. FR-TECH-01..04, NFR-05.
+"""Indicators + short/long technical scores with reasons. FR-TECH-01..05, NFR-05.
 
 Every indicator uses only rows up to and including day D (rolling / recursive), so
 values for D never change when later rows are appended (NFR-05).
@@ -124,3 +124,23 @@ def score(df: pd.DataFrame, horizon: str = "short") -> tuple[float | None, list[
     r = ind.iloc[-1]
     reasons = _reasons_short(r) if horizon == "short" else _reasons_long(r)
     return (None if pd.isna(s) else float(s)), reasons
+
+
+def pressure(df: pd.DataFrame, n: int = 20) -> dict | None:
+    """FR-TECH-05: estimated buy vs sell share of traded volume over the last n bars.
+
+    A bar closing at its high counts as all buying, at its low all selling, a flat bar
+    half each. An estimate from daily bars, not a count of real buyers and sellers.
+    """
+    d = df.tail(n)
+    if d.empty:
+        return None
+    rng = d["high"] - d["low"]
+    buy = ((d["close"] - d["low"]) / rng).where(rng > 0, 0.5) * d["volume"]
+
+    def part(b: float, v: float) -> dict:
+        pct = b / v if v > 0 else 0.5
+        return {"buy_pct": pct, "sell_pct": 1 - pct, "buy_volume": b, "sell_volume": v - b}
+
+    return {"days": len(d), **part(float(buy.sum()), float(d["volume"].sum())),
+            "last": part(float(buy.iloc[-1]), float(d["volume"].iloc[-1]))}

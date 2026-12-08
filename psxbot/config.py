@@ -94,3 +94,10 @@ def load_config(
         return Config.model_validate(raw)
     except ValidationError as e:
         raise ValueError(f"Bad config in {path}: {e}") from e
+
+
+def save_user_settings(updates: dict, path: str | Path = "user_settings.yaml") -> None:
+    """Merge updates into user_settings.yaml, keeping its other keys (lists are replaced)."""
+    path = Path(path)
+    data = (yaml.safe_load(path.read_text()) or {}) if path.exists() else {}
+    path.write_text(yaml.safe_dump(_deep_merge(data, updates), sort_keys=False))

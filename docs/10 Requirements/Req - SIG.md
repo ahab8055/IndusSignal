@@ -15,5 +15,6 @@ modules: ["[[signals.py]]"]
 | FR-SIG-04 | BUY: entry price, ATR stop-loss, target, share qty sized to risk per trade | M |
 | FR-SIG-05 | Never size position above max account share set in config | M |
 | FR-SIG-06 | User override of a stock's signal in config, with note why | S |
+| FR-SIG-07 | Exit + re-entry plan per signal: target, stop, score conditions, typical holding days from backtest; no date forecast (added 2026-12-09) | S |
 
 Implemented by [[signals.py]]. Logic: [[Signal Scoring]], [[Confidence]], [[Risk and Position Sizing]].

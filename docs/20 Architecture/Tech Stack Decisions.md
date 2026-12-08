@@ -24,7 +24,7 @@ source: PDR §6
 | Alerts | Telegram Bot API (one HTTP call) | email | Failure alert + daily summary |
 | Logs | stdlib `logging`, file per run, 90 days | — | Unattended runs need a trail |
 | Reports | Static HTML + Markdown | — | Files, no server |
-| Web UI | Streamlit + Plotly, 127.0.0.1 only | FastAPI, Flask | Python only; candlesticks need Plotly. **Reverses PDR "no server"**, 2026-12-05 |
+| Web UI | React + TypeScript (Vite, Tailwind, lightweight-charts) over a FastAPI JSON API, 127.0.0.1 only | Streamlit + Plotly (used 2026-12-05 → 12-09), Next.js | User wanted a proper interactive app: stock search, on-demand analysis. One process serves API + built app. Adds Node 22 to setup. Changed 2026-12-09 |
 
 > [!note] Upgrade triggers
 > - psxdata unreliable → licensed vendor (e.g. Capital Stake). See [[External Data Sources]].

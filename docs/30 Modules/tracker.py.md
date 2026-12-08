@@ -10,6 +10,7 @@ tags: [module]
 # `tracker.py`
 
 Log every signal; record actual return after 5 and 20 trading days. Output: `signals` table, hit-rate stats.
+`hit_curve(con)` (2026-12-09): cumulative hit rate by date for the web app, moved from the old dashboard.
 
 - Writes [[Storage Schema|signals table]] — the only record of real bot quality.
 - `evaluate` command reads it (AC-8, after 60 trading days). Your real trades live in `user_trades` (dashboard form).

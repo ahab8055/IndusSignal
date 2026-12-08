@@ -27,3 +27,6 @@ CLI entry point; runs pipeline. Output: exit code, reports.
 ## Scheduler in project (2026-12-08)
 - `schedule [--at HH:MM]`: stdlib loop, checks every 30 s, starts `daily` as a fresh subprocess Mon–Fri at/after the time in **Pakistan time** (fixed UTC+5, no tzdata needed on Windows). One attempt per day; late start or wake from sleep still runs. Works on macOS, Windows, Linux.
 - launchd job + plist removed 2026-12-08 (user decision): scheduling lives only in the project. `Makefile` wraps every command; `make start` = scheduler + dashboard.
+
+## Changed (2026-12-09)
+- `_live(..., allow_train=True)` passes through to [[ml_model.py]]. `daily` skips only when every stock it would analyse is already logged for the bar, so an on-demand run cannot cancel it.

@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 from psxbot.synthetic import make_ohlcv
-from psxbot.technical import indicators, rma, score, score_series
+from psxbot.technical import indicators, pressure, rma, score, score_series
 
 
 def _frame(close):
@@ -98,3 +98,20 @@ def test_fr_tech_04_reasons_for_every_part():
 def test_score_none_without_history():
     s, reasons = score(_frame([10.0]), "long")
     assert s is None and reasons == []
+
+
+def test_fr_tech_05_pressure_estimate():
+    idx = pd.bdate_range("2026-01-01", periods=30)
+    up = pd.DataFrame({"open": 10.0, "high": 12.0, "low": 10.0, "close": 12.0, "volume": 100.0},
+                      index=idx)
+    p = pressure(up)
+    assert p["days"] == 20 and p["buy_pct"] == 1 and p["sell_volume"] == 0
+    flat = up.assign(high=10.0, close=10.0)  # high == low: half each, no divide by zero
+    assert pressure(flat)["buy_pct"] == 0.5
+    mixed = up.copy()
+    mixed.iloc[-1, mixed.columns.get_loc("close")] = 10.5  # last bar closes a quarter up
+    m = pressure(mixed)
+    assert m["last"]["buy_pct"] == pytest.approx(0.25)
+    assert m["buy_pct"] + m["sell_pct"] == pytest.approx(1)
+    assert pressure(mixed.iloc[:-1]) == p  # NFR-05: a later bar never changes earlier output
+    assert pressure(up.iloc[:0]) is None

@@ -158,7 +158,8 @@ def cmd_train(args: argparse.Namespace) -> int:
 
 
 def _live(args: argparse.Namespace, *, symbols: list[str] | None = None, llm_cli=None,
-          no_news=False, no_macro=False, no_fund=False, skip_if_logged=False):
+          no_news=False, no_macro=False, no_fund=False, skip_if_logged=False,
+          allow_train=True):
     """Live pipeline shared by analyze and daily. None when skipped (no new bar)."""
     cfg = load_config(args.config)
     con = db.connect(args.db)
@@ -174,8 +175,10 @@ def _live(args: argparse.Namespace, *, symbols: list[str] | None = None, llm_cli
     if failures:
         log.warning("Price data failed, no signal: %s", ", ".join(failures))
     bar = _bar_date(frames)
-    if skip_if_logged and con.execute("SELECT 1 FROM signals WHERE date = ? LIMIT 1",
-                                      (bar.isoformat(),)).fetchone():
+    # Every stock, not any: an on-demand run (FR-UI-07) may have logged only a few for this bar.
+    logged = {r[0] for r in con.execute("SELECT DISTINCT symbol FROM signals WHERE date = ?",
+                                        (bar.isoformat(),))}
+    if skip_if_logged and set(frames) <= logged:
         log.info("skipped: no new bar since %s (holiday/weekend)", bar)
         return None
     try:
@@ -183,7 +186,8 @@ def _live(args: argparse.Namespace, *, symbols: list[str] | None = None, llm_cli
     except Exception as e:  # benchmark is for evaluation only; never block signals
         log.warning("%s download failed: %s", cfg.benchmark, e)
     trade_value = cfg.risk.account_pkr * cfg.risk.max_position
-    meta = ml_model.load_or_train(frames, cfg.costs, trade_value, today)
+    meta = ml_model.load_or_train(frames, cfg.costs, trade_value, today,
+                                  allow_train=allow_train)
     sigs, md = _run(cfg, con, frames, today, args.warnings, ml_meta=meta, news_choice=choice,
                     use_macro=not no_macro, use_fund=not no_fund,
                     config_paths=(args.config, "user_settings.yaml"))

@@ -1,5 +1,5 @@
 # PSX Analysis Bot settings (NFR-09). Edit here, not in code.
-# user_settings.yaml (gitignored, written by the dashboard) overrides keys here.
+# user_settings.yaml (gitignored, written by the web app) overrides keys here.
 
 # Shariah-compliant (KMI-30) liquid names.
 # verify against latest KMI-30 recomposition (semi-annual)

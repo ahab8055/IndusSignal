@@ -29,3 +29,6 @@ Build features + labels; walk-forward training; predict. Output: probability, ac
 - Leak guards: `no_lookahead()` check (planted future-return feature caught in test); warning if accuracy > 70%.
 - `main.py train [--force]`; reuses model < 7 days old.
 - **First live run:** 55.3% vs baseline 66.5% (1,800 test rows, 8 stocks) → **no edge, ML weight 0**. Only 40% of 5-day trades beat costs, so "never" is a strong baseline.
+
+## Changed (2026-12-09)
+- `load_or_train(..., allow_train=False)`: never trains; newest saved model of any age, or `{}` = ML off. Used by on-demand runs from [[api.py]].

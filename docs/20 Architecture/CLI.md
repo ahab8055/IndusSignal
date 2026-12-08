@@ -14,7 +14,7 @@ python main.py daily           # scheduled run (started by `schedule`): skip w/o
 python main.py demo            # full run on synthetic data, offline
 python main.py export signals   # any DB table → CSV
 python main.py analyze --llm ollama/qwen3:8b   # override news model
-streamlit run dashboard.py      # web UI on 127.0.0.1
+make dashboard                  # web app on 127.0.0.1:8000 (api.py + web/)
 ```
 
 Implemented in [[main.py]] (FR-UI-01). `demo` = AC-1, `analyze` = AC-2, `evaluate` = AC-8 → [[Acceptance Criteria]].

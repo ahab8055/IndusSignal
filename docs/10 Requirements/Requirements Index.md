@@ -18,7 +18,7 @@ Priority: **M** must (v1.0) · **S** should · **C** could later.
 | Fundamentals | [[Req - FUND]] | [[fundamentals.py]] |
 | Signals + risk | [[Req - SIG]] | [[signals.py]] |
 | Backtest + tracking | [[Req - EVAL]] | [[backtest.py]], [[tracker.py]] |
-| Reports + interface | [[Req - UI]] | [[report.py]], [[main.py]], [[dashboard.py]] |
+| Reports + interface | [[Req - UI]] | [[report.py]], [[main.py]], [[api.py]], [[web]] |
 | Non-functional | [[Req - NFR]] | cross-cutting |
 
 Done definition → [[Acceptance Criteria]].
