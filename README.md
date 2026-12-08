@@ -3,13 +3,45 @@
 Daily BUY / HOLD / SELL **signals** for Pakistan Stock Exchange stocks. Signals only: it never
 places orders. Specs: `SRS.md`, `PRD.md`; project notes in the Obsidian vault `docs/`.
 
-## Setup
+## Quick start
+
+Needs only [uv](https://docs.astral.sh/uv/getting-started/installation/) (it downloads
+Python 3.11 itself). Works on macOS, Linux and Windows.
 
 ```bash
-uv sync                      # Python 3.11
-cp .env.example .env         # optional: API keys for paid news models (never commit .env)
-ollama pull qwen3:8b         # free local news model (default); needs https://ollama.com
+git clone <repo-url> && cd IndusSignal
+make setup        # install dependencies          (no make: uv sync)
+make demo         # offline test run, writes a report into reports/
+make start        # scheduler + dashboard at http://127.0.0.1:8501
 ```
+
+On Windows without `make` (use Git Bash/WSL to get it), run the two parts in two terminals:
+`uv run python main.py schedule` and `uv run streamlit run dashboard.py`.
+
+Leave `make start` running: it does the daily run Mon–Fri 17:30 Pakistan time. Nothing runs
+while it is closed. For signals right now, use `make analyze`.
+
+### Make it yours (`config.yaml`)
+
+- `watchlist` — the PSX symbols you follow (add each one under `companies:` with its sector and news keywords too).
+- `risk.account_pkr` — your account size; share counts are sized from it.
+- `costs` — your broker's fees. The defaults are one broker's schedule and two items are still
+  marked `TODO: confirm`; check them against a real contract note.
+- `corporate_actions` — bonus issues / splits of your stocks (PSX history is not adjusted).
+
+### Optional
+
+- **News model.** Default is the free local `ollama/qwen3:8b` (`ollama pull qwen3:8b`, needs
+  https://ollama.com). Without Ollama the first news batch waits about a minute, then falls
+  back to keyword scoring; pick `keywords` on the dashboard Settings page to skip the wait.
+- **Paid news models / Telegram.** `cp .env.example .env` and fill in the keys you use.
+  Never commit `.env`.
+
+### Read this before trusting it
+
+Signals only: the bot never places orders and is not financial advice. Its accuracy is unproven
+until the Paper tracking page shows 60 trading days of logged signals; treat BUY/SELL as ideas
+to check, not instructions.
 
 ## Commands
 

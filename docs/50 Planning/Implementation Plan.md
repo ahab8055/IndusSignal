@@ -48,33 +48,33 @@ IndusSignal/
 **Modules:** [[config.py]], [[db.py]], [[prices.py]], [[main.py]] · **Reqs:** FR-DATA-01…06, NFR-02, NFR-03, NFR-06, NFR-09
 
 ### 1a. Project skeleton
-- [ ] `git init`; `.gitignore` (`.env`, `user_settings.yaml`, `data/`, `models/`, `logs/`, `reports/`, `backups/`, `.venv/`)
-- [ ] `uv init` → `pyproject.toml`, Python 3.11; deps: pandas, numpy, psxdata (**exact pin**), pyyaml, python-dotenv, pydantic; dev: pytest, ruff
-- [ ] `.github/workflows/ci.yml`: `uv sync` → `ruff check` → `pytest`
-- [ ] Create **private** GitHub repo, push
-- [ ] `.env.example` listing every key name (no values)
+- [x] `git init`; `.gitignore` (`.env`, `user_settings.yaml`, `data/`, `models/`, `logs/`, `reports/`, `backups/`, `.venv/`)
+- [x] `uv init` → `pyproject.toml`, Python 3.11; deps: pandas, numpy, psxdata (**exact pin**), pyyaml, python-dotenv, pydantic; dev: pytest, ruff
+- [x] `.github/workflows/ci.yml`: `uv sync` → `ruff check` → `pytest`
+- [x] Create **private** GitHub repo, push
+- [x] `.env.example` listing every key name (no values)
 
 ### 1b. Config
-- [ ] `config.yaml` with: watchlist (8), lookback days, weights per horizon, thresholds ±0.25, risk 1%, max position 20%, Finqalab cost items ([[Trading Costs]], `TODO: confirm` markers), `corporate_actions: []`, `news_llm`, cloud model list + prices, `$5` cap, macro manual inputs + `last_updated`, sector sensitivity (placeholder), fundamentals overrides, signal overrides
-- [ ] `config.py`: load YAML → pydantic models; normalise weights per horizon to sum 1; merge `user_settings.yaml`; clear error on bad values
+- [x] `config.yaml` with: watchlist (8), lookback days, weights per horizon, thresholds ±0.25, risk 1%, max position 20%, Finqalab cost items ([[Trading Costs]], `TODO: confirm` markers), `corporate_actions: []`, `news_llm`, cloud model list + prices, `$5` cap, macro manual inputs + `last_updated`, sector sensitivity (placeholder), fundamentals overrides, signal overrides
+- [x] `config.py`: load YAML → pydantic models; normalise weights per horizon to sum 1; merge `user_settings.yaml`; clear error on bad values
 - Tests: weights normalise; bad weight / negative risk rejected; user_settings overrides config
 
 ### 1c. Database
-- [ ] `schema.sql` — all tables from [[Storage Schema]]; `PRAGMA user_version = 1`
-- [ ] `db.py`: `connect()` (WAL, foreign keys), apply schema when version behind, `read_df(sql, params)`, `upsert_df(table, df, keys)`, `backup()` (keep 30), `export(table, path)`
+- [x] `schema.sql` — all tables from [[Storage Schema]]; `PRAGMA user_version = 1`
+- [x] `db.py`: `connect()` (WAL, foreign keys), apply schema when version behind, `read_df(sql, params)`, `upsert_df(table, df, keys)`, `backup()` (keep 30), `export(table, path)`
 - Tests: fresh DB gets schema; upsert idempotent; backup prunes to 30; export round-trips
 
 ### 1d. Prices
-- [ ] `prices.py`: source order `data/csv/SYMBOL.csv` → `prices` table (same-day) → psxdata; drop `is_anomaly`, dedupe dates, sort (FR-DATA-03); store raw
-- [ ] One stock fails → skip + record failure (NFR-02); unexpected columns → raise clear error (NFR-03)
-- [ ] `corporate.py`: adjustment factors from config list; apply on read; warn on `ex_flag` / gap > 15% unexplained
-- [ ] KSE-100 (FR-DATA-06): try `psxdata.stocks("KSE100")`; else CSV import + daily close from `indices()`
-- [ ] `synthetic.py`: seeded random-walk OHLCV for any symbol (FR-DATA-05)
-- [ ] **Investigate + record in decision log:** is PSX history already adjusted? (compare a known bonus ex-date)
+- [x] `prices.py`: source order `data/csv/SYMBOL.csv` → `prices` table (same-day) → psxdata; drop `is_anomaly`, dedupe dates, sort (FR-DATA-03); store raw
+- [x] One stock fails → skip + record failure (NFR-02); unexpected columns → raise clear error (NFR-03)
+- [x] `corporate.py`: adjustment factors from config list; apply on read; warn on `ex_flag` / gap > 15% unexplained
+- [x] KSE-100 (FR-DATA-06): try `psxdata.stocks("KSE100")`; else CSV import + daily close from `indices()`
+- [x] `synthetic.py`: seeded random-walk OHLCV for any symbol (FR-DATA-05)
+- [x] **Investigate + record in decision log:** is PSX history already adjusted? (compare a known bonus ex-date)
 - Tests: anomaly/dupe cleaning; CSV beats download; bonus 10% worked example adjusts pre-ex bars by 1/1.1 and volume ×1.1; no double adjust; same-day rerun makes no network call (mock psxdata)
 
 ### 1e. CLI stub
-- [ ] `main.py demo` (synthetic → prints table) and `main.py export <table>`; stdlib `logging` to `logs/run_YYYY-MM-DD.log`
+- [x] `main.py demo` (synthetic → prints table) and `main.py export <table>`; stdlib `logging` to `logs/run_YYYY-MM-DD.log`
 
 **Exit check:** `uv run python main.py demo` works offline; live ENGRO closes match broker app for 5 random days; CI green.
 **AC:** part of AC-1, AC-3.
@@ -89,11 +89,11 @@ IndusSignal/
 **Goal:** indicators, short/long technical scores with reasons, honest cost-aware backtest.
 **Modules:** [[technical.py]], [[backtest.py]] · **Reqs:** FR-TECH-01…04, FR-EVAL-01, FR-EVAL-02, NFR-05, NFR-08
 
-- [ ] `technical.py`: SMA 20/50/200, EMA 12/26, MACD, RSI 14 (Wilder), Bollinger 20/2, ATR 14, volume ratio, 52-week high/low distance — hand-written pandas
-- [ ] Short score from trend + momentum + RSI zone + volume; long score from 200-day, golden/death cross, 6/12-month momentum; each part returns a plain-language reason (FR-TECH-04)
-- [ ] `costs.py`: per-side cost from [[Trading Costs]] (0.25% or Rs 0.03/share < Rs 12, 15% tax on commission, CDC 0.0036% min Rs 5, 0.02% levies); warn while `TODO: confirm`
-- [ ] `backtest.py`: hand-written loop on adjusted prices; enter next day's open after signal (no same-bar fill); ATR stop / 2R target; stats: total return, CAGR, max drawdown, win rate, # trades, vs buy-and-hold; save to `backtest_runs`
-- [ ] `main.py backtest SYMBOL`
+- [x] `technical.py`: SMA 20/50/200, EMA 12/26, MACD, RSI 14 (Wilder), Bollinger 20/2, ATR 14, volume ratio, 52-week high/low distance — hand-written pandas
+- [x] Short score from trend + momentum + RSI zone + volume; long score from 200-day, golden/death cross, 6/12-month momentum; each part returns a plain-language reason (FR-TECH-04)
+- [x] `costs.py`: per-side cost from [[Trading Costs]] (0.25% or Rs 0.03/share < Rs 12, 15% tax on commission, CDC 0.0036% min Rs 5, 0.02% levies); warn while `TODO: confirm`
+- [x] `backtest.py`: hand-written loop on adjusted prices; enter next day's open after signal (no same-bar fill); ATR stop / 2R target; stats: total return, CAGR, max drawdown, win rate, # trades, vs buy-and-hold; save to `backtest_runs`
+- [x] `main.py backtest SYMBOL`
 - Tests: each indicator vs hand-computed fixture; RSI bounded 0–100; **no look-ahead**: indicators for day D unchanged when rows after D appended; costs worked examples (Rs 300 × 1,000 sh; Rs 10 × 5,000 sh); backtest on flat synthetic series loses exactly the costs
 
 **Exit check:** RSI 14 + SMA 50 for 3 stocks match TradingView/broker within rounding; backtest report shows costs and buy-and-hold side by side.
@@ -109,12 +109,12 @@ IndusSignal/
 **Goal:** a model that is only trusted when it proves an out-of-sample edge.
 **Module:** [[ml_model.py]] · **Reqs:** FR-ML-01…05, NFR-04, NFR-05
 
-- [ ] Features from technical frame, normalised per stock (returns, z-scores, RSI, MACD hist, ATR %, volume ratio); pooled across watchlist (FR-ML-02)
-- [ ] Label: 5-day forward return > round-trip cost from `costs.py` — shifted forward **deliberately**, last 5 rows unlabeled
-- [ ] Walk-forward: expanding window, retrain monthly inside backtest, predict next block; baseline = majority class (FR-ML-03)
-- [ ] `HistGradientBoostingClassifier`, small fixed params
-- [ ] Edge rule: use only if accuracy ≥ baseline + 2 pp, else unavailable (FR-ML-04) → [[ML Score]]
-- [ ] Save `models/ml_YYYY-MM-DD.joblib` + `.json` metrics; retrain at most weekly (FR-ML-05)
+- [x] Features from technical frame, normalised per stock (returns, z-scores, RSI, MACD hist, ATR %, volume ratio); pooled across watchlist (FR-ML-02)
+- [x] Label: 5-day forward return > round-trip cost from `costs.py` — shifted forward **deliberately**, last 5 rows unlabeled
+- [x] Walk-forward: expanding window, retrain monthly inside backtest, predict next block; baseline = majority class (FR-ML-03)
+- [x] `HistGradientBoostingClassifier`, small fixed params
+- [x] Edge rule: use only if accuracy ≥ baseline + 2 pp, else unavailable (FR-ML-04) → [[ML Score]]
+- [x] Save `models/ml_YYYY-MM-DD.joblib` + `.json` metrics; retrain at most weekly (FR-ML-05)
 - Tests: **deliberate leak test** — add future return as a feature → test must fail/flag; no-look-ahead on features; edge switch off when model = baseline; weekly retrain guard
 
 **Exit check:** report shows out-of-sample accuracy next to baseline; leak test catches the planted leak.
@@ -196,6 +196,20 @@ IndusSignal/
 - Tests: each page renders on synthetic DB (Streamlit `AppTest`)
 
 **Exit check:** all pages load from real data; nothing written except `user_settings.yaml` + `user_trades`.
+
+---
+
+## Phase 8 — Shareable
+
+**Reqs:** NFR-02, NFR-06 · added 2026-12-08 (user request: hand the bot to other people, any OS)
+
+- [x] `main.py schedule` replaces macOS launchd; `Makefile` single entry point (`make start`)
+- [x] Clean-clone test: `make setup`, `make check`, `make demo`, live `analyze` on a fresh DB with no `.env`
+- [x] README quick start + "make it yours" + disclaimer
+- [x] History scanned for secrets / private files on all branches: none
+- [x] Private GitHub repo `ahab8055/IndusSignal`, default branch `main`, CI on push
+
+**Exit check:** a second person clones, runs `make setup && make start`, sees the dashboard.
 
 ---
 

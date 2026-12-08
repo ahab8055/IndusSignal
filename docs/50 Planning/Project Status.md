@@ -21,6 +21,8 @@ updated: 2026-12-08
 > **Phase 7 built** (branch `phase-7`): [[dashboard.py]] `tested` — Today, Stock, Backtest, Paper tracking, Settings. Schema v2 (`signals.reasons`, `signals.shares`), Plotly added. 141 tests. All pages render on a copy of the real DB.
 > **Exit check pending (user):** click every page in browser on real data; record + check one trade. Signals logged before 2026-12-08 show no reasons/shares (next `daily` fills them).
 > **Scheduler in project** (2026-12-08): `main.py schedule` runs `daily` Mon–Fri 17:30 PKT on any OS; live smoke run OK (16 signals for 2026-12-08, schema v2 applied to real DB). launchd job uninstalled + plist deleted (user decision); `Makefile` added, `make start` = scheduler + dashboard. **Scheduler must be left running** (`make start`) or daily runs stop. 142 tests.
+> **Phase 8 built** (2026-12-08): shareable. Phase 7 + scheduler committed; clean clone passes `make setup/check/demo` + live `analyze` with no `.env`; README quick start; private GitHub repo `ahab8055/IndusSignal`, branch `main`, CI on push.
+> **Exit check pending (user):** invite a collaborator; they run `make setup && make start`.
 > Next: **go-live gate** (3-month paper tracking).
 
 Live module table: ![[Vault Dashboard.base#Modules]]
