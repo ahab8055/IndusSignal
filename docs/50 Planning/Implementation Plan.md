@@ -207,7 +207,8 @@ IndusSignal/
 - [x] Clean-clone test: `make setup`, `make check`, `make demo`, live `analyze` on a fresh DB with no `.env`
 - [x] README quick start + "make it yours" + disclaimer
 - [x] History scanned for secrets / private files on all branches: none
-- [x] Private GitHub repo `ahab8055/IndusSignal`, default branch `main`, CI on push
+- [x] GitHub repo `ahab8055/IndusSignal`, default branch `main`, CI on push
+- [x] Open source: MIT `LICENSE`, README Contributing section, repo made **public** 2026-12-08
 
 **Exit check:** a second person clones, runs `make setup && make start`, sees the dashboard.
 

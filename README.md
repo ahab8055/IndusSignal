@@ -9,7 +9,7 @@ Needs only [uv](https://docs.astral.sh/uv/getting-started/installation/) (it dow
 Python 3.11 itself). Works on macOS, Linux and Windows.
 
 ```bash
-git clone <repo-url> && cd IndusSignal
+git clone https://github.com/ahab8055/IndusSignal.git && cd IndusSignal
 make setup        # install dependencies          (no make: uv sync)
 make demo         # offline test run, writes a report into reports/
 make start        # scheduler + dashboard at http://127.0.0.1:8501
@@ -101,3 +101,17 @@ Without them, alerts are skipped with a log warning.
 ```bash
 uv run pytest && uv run ruff check .
 ```
+
+## Contributing
+
+Issues and pull requests are welcome.
+
+- `make check` (ruff + tests) must pass; CI runs the same on every pull request.
+- Every module has tests; name the requirement ID from `SRS.md` (e.g. FR-ML-03) in tests and commits.
+- Hard rules: Python 3.11, never add order placement, never commit `.env` or real trade data.
+- Project notes and decisions live in `docs/` (an Obsidian vault; plain Markdown, readable anywhere).
+
+## License
+
+[MIT](LICENSE). Provided as is, with no warranty; you alone are responsible for any trading
+decision you make with it.

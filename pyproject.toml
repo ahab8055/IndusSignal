@@ -1,6 +1,9 @@
 [project]
 name = "indussignal"
 version = "0.1.0"
+description = "Daily BUY/HOLD/SELL signals for Pakistan Stock Exchange stocks. Signals only, never places orders."
+license = "MIT"
+readme = "README.md"
 requires-python = "==3.11.*"
 dependencies = [
     "feedparser>=6.0.14",
