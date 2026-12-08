@@ -14,7 +14,7 @@ source: PDR §6
 | ML model | scikit-learn HistGradientBoosting | LSTM / deep learning | Small tabular data, fast, less overfit; DL needs far more data than PSX offers |
 | News scoring | Keywords + switchable LLM (Claude, Gemini, OpenAI, Grok, Ollama Qwen) via `openai` client | FinBERT; LiteLLM; 5 native SDKs | One dep, one code path; local Qwen free default; cloud LLMs know Pakistani context. Changed 2026-12-05 |
 | Storage | **SQLite** (WAL, stdlib `sqlite3`) + joblib models | CSV, DuckDB, PostgreSQL | No server; concurrent pipeline write + dashboard read; DuckDB locks other processes; Postgres overkill for ~1 GB. Changed 2026-12-05 → [[Storage Schema]] |
-| Scheduling | macOS `launchd` | cron, always-on service | Runs missed job after sleep. No new bar → skip (no holiday calendar; PSX holidays lunar). Changed 2026-12-05 |
+| Scheduling | `main.py schedule` (stdlib loop, any OS; replaced macOS `launchd` 2026-12-08) | cron, always-on service | Runs missed job after sleep. No new bar → skip (no holiday calendar; PSX holidays lunar). Changed 2026-12-05 |
 | Packaging | `uv` + `pyproject.toml` + lockfile; psxdata pinned | pip + requirements.txt, poetry | Fast, reproducible; alpha dep can't drift |
 | Lint / test / CI | ruff + pytest; GitHub Actions on private repo | flake8+black+isort, mypy | One tool; tests run every push; mypy skipped for now |
 | Dataframes | pandas | polars | sklearn, Streamlit, Plotly take pandas; size tiny |

@@ -22,4 +22,8 @@ CLI entry point; runs pipeline. Output: exit code, reports.
 - `evaluate`: `tracker.evaluate` table + days logged (AC-8 needs ≥ 60).
 - Signals + reports dated by **latest price bar**, not run date.
 - Log files older than 90 days pruned at start.
-- launchd job `deploy/com.indussignal.daily.plist`, Mon–Fri 17:30 PKT, installed in `~/Library/LaunchAgents`.
+- launchd job (removed 2026-12-08, replaced by `schedule`).
+
+## Scheduler in project (2026-12-08)
+- `schedule [--at HH:MM]`: stdlib loop, checks every 30 s, starts `daily` as a fresh subprocess Mon–Fri at/after the time in **Pakistan time** (fixed UTC+5, no tzdata needed on Windows). One attempt per day; late start or wake from sleep still runs. Works on macOS, Windows, Linux.
+- launchd job + plist removed 2026-12-08 (user decision): scheduling lives only in the project. `Makefile` wraps every command; `make start` = scheduler + dashboard.

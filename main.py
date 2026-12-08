@@ -1,13 +1,15 @@
 """CLI entry point. FR-UI-01. Commands: demo (FR-DATA-05), export (FR-EVAL-03),
 backtest (FR-EVAL-01/02), train (FR-ML-03..05), analyze (FR-SIG, FR-UI-02..04),
-daily (NFR-02, FR-UI-05), evaluate (FR-EVAL-04)."""
+daily (NFR-02, FR-UI-05), schedule (NFR-02), evaluate (FR-EVAL-04)."""
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
 import logging
+import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pandas as pd
@@ -33,6 +35,7 @@ from psxbot.config import load_config
 from psxbot.synthetic import make_ohlcv
 
 log = logging.getLogger("psxbot")
+PKT = dt.timezone(dt.timedelta(hours=5))  # no DST; fixed offset needs no tzdata on Windows
 
 
 def setup_logging(log_dir: str | Path = "logs", keep_days: int = 90) -> None:
@@ -195,7 +198,7 @@ def cmd_analyze(args: argparse.Namespace) -> int:
 
 
 def cmd_daily(args: argparse.Namespace) -> int:
-    """Scheduled run (launchd, NFR-02): skip without a new bar, full pipeline, backup,
+    """Scheduled run (started by `schedule`, NFR-02): skip without a new bar, full pipeline, backup,
     Telegram summary; any failure -> Telegram alert + exit 1 (FR-UI-05)."""
     try:
         out = _live(args, skip_if_logged=True)
@@ -209,6 +212,30 @@ def cmd_daily(args: argparse.Namespace) -> int:
         log.exception("Daily run failed")
         alerts.send(alerts.failure(e))
         return 1
+
+
+def _due(now: dt.datetime, last: dt.date | None, at: dt.time) -> bool:
+    """Mon-Fri, at or after the run time, not yet attempted today (late start/wake still runs)."""
+    return now.weekday() < 5 and now.time() >= at and last != now.date()
+
+
+def cmd_schedule(args: argparse.Namespace) -> int:
+    """NFR-02, any OS: stay running, start `daily` Mon-Fri at --at Pakistan time.
+    Each run is a fresh process: own log file, fresh config, a crash can't stop the loop."""
+    at = dt.time.fromisoformat(args.at)
+    print(f"Scheduler on: daily run Mon-Fri {args.at} PKT. Keep this running; Ctrl+C stops it.")
+    last = None
+    try:
+        while True:
+            now = dt.datetime.now(PKT)
+            if _due(now, last, at):
+                last = now.date()
+                code = subprocess.run([sys.executable, __file__, "--config", args.config,
+                                       "--db", args.db, "daily"]).returncode
+                log.info("Scheduled daily run for %s exited %s", last, code)
+            time.sleep(30)
+    except KeyboardInterrupt:
+        return 0
 
 
 def cmd_evaluate(args: argparse.Namespace) -> int:
@@ -256,6 +283,9 @@ def main(argv: list[str] | None = None) -> int:
     an.set_defaults(fn=cmd_analyze)
     sub.add_parser("daily", help="scheduled run: skip if no new bar, backup, Telegram"
                    ).set_defaults(fn=cmd_daily)
+    sc = sub.add_parser("schedule", help="keep running; start `daily` Mon-Fri (any OS)")
+    sc.add_argument("--at", default="17:30", help="run time, Pakistan time HH:MM")
+    sc.set_defaults(fn=cmd_schedule)
     sub.add_parser("evaluate", help="hit rate + return after costs vs KSE-100"
                    ).set_defaults(fn=cmd_evaluate)
     ex = sub.add_parser("export", help="write a DB table to CSV")

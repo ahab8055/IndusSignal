@@ -172,3 +172,15 @@ def test_setup_logging_prunes_after_90_days(tmp_path):
     recent.write_text("x")
     main.setup_logging(tmp_path)
     assert not old.exists() and recent.exists()
+
+
+def test_nfr_02_schedule_due_only_on_weekdays_after_time_once_a_day():
+    import datetime as dt
+    at = dt.time(17, 30)
+    mon = dt.datetime(2026, 12, 7, 17, 30, tzinfo=main.PKT)  # a Monday
+    assert main._due(mon, None, at)
+    assert main._due(mon.replace(hour=23), None, at)  # late start / wake from sleep
+    assert not main._due(mon.replace(hour=17, minute=29), None, at)
+    assert not main._due(mon, mon.date(), at)  # already attempted today
+    assert not main._due(mon.replace(day=12), None, at)  # Saturday
+    assert main._due(mon.replace(day=8), mon.date(), at)  # next day runs again

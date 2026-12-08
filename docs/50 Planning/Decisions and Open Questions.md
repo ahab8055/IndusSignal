@@ -86,7 +86,7 @@ Append dated entries: `YYYY-MM-DD — decision — why`.
 - 2026-12-06 — Entry price = last adjusted close; BUY without ATR downgraded to HOLD with note
 - 2026-12-06 — `demo` = technical-only signals (news/macro/fundamentals/ML off) so it stays offline; report prefixed `demo_`
 - 2026-12-06 — Report warnings section filled by a logging handler that captures WARNING+ during the run
-- 2026-12-06 — `signals` upsert on (date, symbol, horizon): same-day rerun replaces; `shares` not stored
+- 2026-12-06 — `signals` upsert on (date, symbol, horizon): same-day rerun replaces; `shares` not stored (reversed 2026-12-08, see below)
 
 ## Still open (Phase 5)
 - [x] Brent `BZ=F` gave no yfinance data on 2026-12-06 — transient (yfinance cookie timeouts); worked on retry, ticker kept
@@ -95,3 +95,10 @@ Append dated entries: `YYYY-MM-DD — decision — why`.
 - 2026-12-06 — Telegram built now, token later — user decision; plain text messages, token never logged
 - 2026-12-06 — Incremental price fetch (last stored bar − 10 days) to meet NFR-01; parallel fetch not needed yet
 - 2026-12-06 — evaluate: SELL scored as drop avoided; costs = round trip on Rs 200k (account × max position)
+- 2026-12-08 — Phase 7: schema v2 stores `reasons` (JSON) + `shares` in `signals` so the Today page can show them; v1 DBs migrated in `db.connect`
+- 2026-12-08 — Backtest page recomputes equity curves from DB prices (pure `backtest.run`, nothing saved); `backtest_runs` shown as history only
+- 2026-12-08 — Dashboard pages = sidebar radio in one `dashboard.py` (AppTest-friendly) not `st.navigation`; Plotly added for candlesticks
+- 2026-12-08 — Paper tracking uses `tracker.evaluate(fill=False)` so the dashboard never writes returns; record-my-trade links the latest matching signal on/before the trade date
+- 2026-12-08 — Cross-platform scheduler `main.py schedule` (stdlib loop, no new dependency) so the bot can be shared beyond macOS — user request; launchd plist stays as optional Mac alternative. Run time is Pakistan time whatever the machine's timezone
+- 2026-12-08 — launchd removed entirely (job booted out, plist deleted) — user decision; supersedes 2026-12-05 "launchd scheduler". Trade-off accepted: scheduler process must be kept running, no auto-start after reboot
+- 2026-12-08 — `Makefile` as single entry point for all commands; `make start` runs scheduler + dashboard. Not native on Windows → README keeps the `uv run` commands

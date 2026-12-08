@@ -1,7 +1,7 @@
 ---
 title: Project Status
 tags: [planning, status]
-updated: 2026-12-06
+updated: 2026-12-08
 ---
 
 # Project Status
@@ -18,7 +18,10 @@ updated: 2026-12-06
 > **Exit check:** demo report offline ✅; "every BUY has reasons, stop, size you agree with" — user to review demo/live reports.
 > **Phase 6 built** (branch `phase-6`): `main.py daily` + `evaluate`, [[alerts.py]] (Telegram), incremental price fetch, log pruning, backups. launchd job installed (Mon–Fri 17:30 PKT). 135 tests. NFR-01: 20 stocks 4:00 warm (5:13 cold first run).
 > **Exit check pending (user):** Telegram token + chat id → summary arrives; network off → failure alert; 5 unattended trading days. AC-8 after 60 trading days logged.
-> Next: **Phase 7 — Full dashboard.**
+> **Phase 7 built** (branch `phase-7`): [[dashboard.py]] `tested` — Today, Stock, Backtest, Paper tracking, Settings. Schema v2 (`signals.reasons`, `signals.shares`), Plotly added. 141 tests. All pages render on a copy of the real DB.
+> **Exit check pending (user):** click every page in browser on real data; record + check one trade. Signals logged before 2026-12-08 show no reasons/shares (next `daily` fills them).
+> **Scheduler in project** (2026-12-08): `main.py schedule` runs `daily` Mon–Fri 17:30 PKT on any OS; live smoke run OK (16 signals for 2026-12-08, schema v2 applied to real DB). launchd job uninstalled + plist deleted (user decision); `Makefile` added, `make start` = scheduler + dashboard. **Scheduler must be left running** (`make start`) or daily runs stop. 142 tests.
+> Next: **go-live gate** (3-month paper tracking).
 
 Live module table: ![[Vault Dashboard.base#Modules]]
 
