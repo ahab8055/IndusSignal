@@ -9,7 +9,7 @@ from pathlib import Path
 import pandas as pd
 
 SCHEMA = Path(__file__).resolve().parent.parent / "schema.sql"
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 def connect(path: str | Path = "data/psxbot.db") -> sqlite3.Connection:
@@ -21,6 +21,12 @@ def connect(path: str | Path = "data/psxbot.db") -> sqlite3.Connection:
     con.execute("PRAGMA foreign_keys=ON")
     if con.execute("PRAGMA user_version").fetchone()[0] < SCHEMA_VERSION:
         con.executescript(SCHEMA.read_text())
+        # v1 -> v2: CREATE IF NOT EXISTS won't add columns to an existing table.
+        have = {r[1] for r in con.execute("PRAGMA table_info(signals)")}
+        for col, typ in (("reasons", "TEXT"), ("shares", "INTEGER")):
+            if col not in have:
+                con.execute(f"ALTER TABLE signals ADD COLUMN {col} {typ}")
+        con.commit()
     return con
 
 

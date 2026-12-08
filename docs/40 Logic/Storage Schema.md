@@ -47,5 +47,9 @@ Adjusted prices computed **on read** from `prices` + [[Corporate Actions]] → f
 | model_version | text | ml_2026-11-30 |
 | news_model | provider/model or `keywords` | ollama/qwen3:8b |
 | ret_5d, ret_20d | %, filled later | 2.3 |
+| reasons | JSON list (v2, 2026-12-08) | ["RSI rising from 35"] |
+| shares | integer, BUY only (v2) | 666 |
+
+Schema v2 (Phase 7): `db.connect` adds `reasons`, `shares` to an existing v1 DB with `ALTER TABLE`; older rows stay NULL.
 
 What you actually did → `user_trades` (was `user_action` column in old CSV design).

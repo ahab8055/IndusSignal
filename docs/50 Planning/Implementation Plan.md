@@ -188,11 +188,11 @@ IndusSignal/
 
 **Module:** [[dashboard.py]] · **Reqs:** FR-UI-06
 
-- [ ] Today: signals table with action, confidence, reasons, stop, target, size
-- [ ] Stock: Plotly candlesticks + SMAs + BUY/SELL markers + stop/target lines + recent headlines
-- [ ] Backtest: equity curve, stats, vs buy-and-hold (from `backtest_runs`)
-- [ ] Paper tracking: hit rate over time, vs 3-month gate; **record-my-trade** form → `user_trades`
-- [ ] Read-only otherwise; no run button
+- [x] Today: signals table with action, confidence, reasons, stop, target, size
+- [x] Stock: Plotly candlesticks + SMAs + BUY/SELL markers + stop/target lines + recent headlines
+- [x] Backtest: equity curve, stats, vs buy-and-hold (from `backtest_runs`)
+- [x] Paper tracking: hit rate over time, vs 3-month gate; **record-my-trade** form → `user_trades`
+- [x] Read-only otherwise; no run button
 - Tests: each page renders on synthetic DB (Streamlit `AppTest`)
 
 **Exit check:** all pages load from real data; nothing written except `user_settings.yaml` + `user_trades`.

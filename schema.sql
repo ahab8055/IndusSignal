@@ -73,6 +73,8 @@ CREATE TABLE IF NOT EXISTS signals (
     news_model TEXT,
     ret_5d REAL,
     ret_20d REAL,
+    reasons TEXT,             -- JSON list (v2)
+    shares INTEGER,           -- v2
     UNIQUE (date, symbol, horizon)
 );
 
@@ -105,4 +107,4 @@ CREATE TABLE IF NOT EXISTS backtest_runs (
     costs_version TEXT
 );
 
-PRAGMA user_version = 1;
+PRAGMA user_version = 2;

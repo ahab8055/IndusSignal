@@ -59,3 +59,14 @@ def test_fr_eval_04_evaluate_after_costs_vs_benchmark(tmp_path):
     assert r.after_costs < r.avg_return  # round-trip costs taken off
     assert r.benchmark == 0 and r.excess == pytest.approx(r.after_costs)
     assert ev.loc[("long", "SELL")].signals == 0
+
+
+def test_log_stores_reasons_and_shares_and_evaluate_can_be_read_only(tmp_path):
+    con = db.connect(tmp_path / "t.db")
+    df = make_ohlcv("MEBL", 60, end=dt.date(2026, 12, 4))
+    prices._store(con, "MEBL", df, "synthetic", dt.date(2026, 12, 4))
+    tracker.log(con, [Signal("MEBL", "short", "BUY", 0.5, "High", 1.0, 0.9, 1.2, 10,
+                             reasons=["a", "b"])], df.index[30].date(), None, None)
+    assert con.execute("SELECT reasons, shares FROM signals").fetchone() == ('["a", "b"]', 10)
+    tracker.evaluate(con, CFG, fill=False)
+    assert con.execute("SELECT ret_5d FROM signals").fetchone()[0] is None

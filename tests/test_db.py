@@ -75,3 +75,18 @@ def test_fr_eval_03_export_round_trips(con, tmp_path):
 def test_export_unknown_table(con, tmp_path):
     with pytest.raises(ValueError, match="Unknown table"):
         db.export(con, "nope", tmp_path / "x.csv")
+
+
+def test_v1_db_migrates_to_v2_keeping_rows(tmp_path):
+    """Phase 7: signals gains reasons + shares for the dashboard (FR-UI-06)."""
+    import sqlite3
+    c = sqlite3.connect(tmp_path / "t.db")
+    c.executescript("CREATE TABLE signals (id INTEGER PRIMARY KEY, date TEXT, symbol TEXT);"
+                    "INSERT INTO signals (date, symbol) VALUES ('2026-01-01', 'LUCK');"
+                    "PRAGMA user_version = 1;")
+    c.close()
+    c = db.connect(tmp_path / "t.db")
+    cols = {r[1] for r in c.execute("PRAGMA table_info(signals)")}
+    assert {"reasons", "shares"} <= cols
+    assert c.execute("SELECT symbol FROM signals").fetchall() == [("LUCK",)]
+    assert c.execute("PRAGMA user_version").fetchone()[0] == 2

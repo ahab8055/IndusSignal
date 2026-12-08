@@ -76,13 +76,17 @@ def _curve_stats(equity: pd.Series) -> dict[str, float]:
             "max_drawdown": float((equity / equity.cummax() - 1).min())}
 
 
-def buy_and_hold(df: pd.DataFrame, costs: dict, capital: float) -> dict[str, float]:
+def buy_and_hold_equity(df: pd.DataFrame, costs: dict, capital: float) -> pd.Series:
     """Buy first open, sell last close, same costs."""
     entries = pd.Series(False, index=df.index)
     entries.iloc[0] = True  # fills at bar 1 open
     _, eq = simulate(df, entries, pd.Series(False, index=df.index),
                      pd.Series(1e18, index=df.index), costs, capital)  # stop never hit
-    return _curve_stats(eq)
+    return eq
+
+
+def buy_and_hold(df: pd.DataFrame, costs: dict, capital: float) -> dict[str, float]:
+    return _curve_stats(buy_and_hold_equity(df, costs, capital))
 
 
 def run(df: pd.DataFrame, cfg, capital: float | None = None) -> dict[str, Any]:
@@ -100,8 +104,9 @@ def run(df: pd.DataFrame, cfg, capital: float | None = None) -> dict[str, Any]:
         "total_costs": float(trades["costs"].sum()) if len(trades) else 0.0,
         "start": str(df.index[0].date()), "end": str(df.index[-1].date()),
     }
-    return {"stats": stats, "buy_and_hold": buy_and_hold(df, cfg.costs, capital),
-            "trades": trades, "equity": eq}
+    bh_eq = buy_and_hold_equity(df, cfg.costs, capital)
+    return {"stats": stats, "buy_and_hold": _curve_stats(bh_eq),
+            "trades": trades, "equity": eq, "bh_equity": bh_eq}
 
 
 def costs_version(costs: dict) -> str:

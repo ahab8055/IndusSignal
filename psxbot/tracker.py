@@ -28,7 +28,7 @@ def log(con: sqlite3.Connection, sigs: list[Signal], today: dt.date, model_versi
         "action": s.action, "score": s.score if s.score is not None else 0.0,
         "confidence": s.confidence, "price": s.price, "stop": s.stop, "target": s.target,
         "factor_scores": json.dumps(s.factor_scores), "model_version": model_version,
-        "news_model": news_model,
+        "news_model": news_model, "reasons": json.dumps(s.reasons), "shares": s.shares,
     } for s in sigs])
     return db.upsert_df(con, "signals", df, ["date", "symbol", "horizon"])
 
@@ -88,10 +88,11 @@ def _index_returns(con: sqlite3.Connection, name: str, dates: pd.Series,
     return pd.Series(out, index=dates.index)
 
 
-def evaluate(con: sqlite3.Connection, cfg: Config) -> pd.DataFrame:
+def evaluate(con: sqlite3.Connection, cfg: Config, fill: bool = True) -> pd.DataFrame:
     """FR-EVAL-04 / AC-8: per horizon + action, hit rate and return after round-trip costs
     next to the benchmark over the same bars. SELL return = what selling avoided (-ret)."""
-    fill_returns(con, cfg)
+    if fill:  # dashboard passes False: read-only (FR-UI-06)
+        fill_returns(con, cfg)
     df = db.read_df(con, "SELECT date, horizon, action, price, ret_5d, ret_20d FROM signals "
                          "WHERE action != 'HOLD'")
     trade_value = cfg.risk.account_pkr * cfg.risk.max_position
