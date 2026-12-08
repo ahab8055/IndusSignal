@@ -17,3 +17,6 @@ Load + validate settings from `config.yaml`; normalise factor weights so they su
 - Model choice precedence: `--llm` flag > `user_settings.yaml` (gitignored, written by [[dashboard.py]]) > `config.yaml`.
 - Weights per horizon → [[Signal Scoring]].
 - Used by every module → [[Module Map]].
+
+## Changed (2026-12-09)
+- `save_user_settings(updates)`: merge keys into `user_settings.yaml`. Used for `news_llm` ([[llm.py]]) and `watchlist` ([[api.py]]).

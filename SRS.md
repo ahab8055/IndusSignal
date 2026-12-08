@@ -101,6 +101,7 @@ Priority: **M** = must have for v1.0, **S** = should have, **C** = could have la
 | FR-TECH-02 | Produce a short-term technical score from -1 to +1 from trend, momentum, overbought/oversold and volume | M |
 | FR-TECH-03 | Produce a long-term trend score from the 200-day average, golden or death crosses and 6- and 12-month momentum | M |
 | FR-TECH-04 | Give a plain-language reason for every part of each score | M |
+| FR-TECH-05 | Estimate the buying and selling share of traded volume per stock from daily price and volume, shown as an estimate | S |
 
 ### 3.3 Machine-learning prediction (ML)
 
@@ -150,6 +151,7 @@ Priority: **M** = must have for v1.0, **S** = should have, **C** = could have la
 | FR-SIG-04 | For BUY signals, give an entry price, an ATR-based stop-loss, a target and a share quantity sized to the risk per trade | M |
 | FR-SIG-05 | Never size a position above the maximum share of the account set in config | M |
 | FR-SIG-06 | Let the user override a stock's signal in config, with a note saying why | S |
+| FR-SIG-07 | For every signal, give a plan of when to sell and when to buy again, as price levels and score conditions with typical holding time from the backtest; no date forecasts | S |
 
 ### 3.8 Backtesting and tracking (EVAL)
 
@@ -171,6 +173,7 @@ Priority: **M** = must have for v1.0, **S** = should have, **C** = could have la
 | FR-UI-04 | Show a reminder in every report that the signals are not financial advice | M |
 | FR-UI-05 | Send the daily summary by email or Telegram | C |
 | FR-UI-06 | Offer a web dashboard with charts | C |
+| FR-UI-07 | In the web app, let the user search any PSX stock, run the analysis on demand and edit the watchlist; local use only, no login | S |
 
 ## 4. Non-functional requirements
 

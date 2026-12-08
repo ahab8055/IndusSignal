@@ -33,3 +33,6 @@ Each part in [-1, 1]; score = equal-weight mean of parts that have enough histor
 - RSI + ATR use Wilder smoothing seeded with SMA (TradingView method).
 - A steady fall reads oversold → RSI +1 cancels trend −1 → neutral, not SELL. Intended.
 - Status **tested** (Phase 2, 2026-12-06). No-look-ahead test covers indicators + both scores.
+
+## Changed (2026-12-09)
+- `pressure(df, n=20)` (FR-TECH-05): estimated buy vs sell share of volume. Per bar buy share = (close − low) / (high − low), 0.5 for a flat bar, weighted by volume; last 20 bars + latest bar. Estimate only, shown by [[api.py]].

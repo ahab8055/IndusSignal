@@ -1,7 +1,7 @@
 ---
 title: Project Status
 tags: [planning, status]
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 # Project Status
@@ -24,6 +24,8 @@ updated: 2026-12-08
 > **Phase 8 built** (2026-12-08): shareable. Phase 7 + scheduler committed; clean clone passes `make setup/check/demo` + live `analyze` with no `.env`; README quick start; private GitHub repo `ahab8055/IndusSignal`, branch `main`, CI on push.
 > **Open source** (2026-12-08, user decision): repo **public**, MIT license. Commit history keeps the author's email (user chose); docs vault, broker costs and example account size published as-is.
 > **Exit check pending (user):** a second person clones and runs `make setup && make start`.
+> **Web app built** (2026-12-09, branch `phase-9-web-app`): [[api.py]] + [[web]] `tested` replace Streamlit [[dashboard.py]] (deleted). New: search any PSX stock + Analyze on demand, watchlist editing, buy/sell pressure estimate (FR-TECH-05), sell / buy-again plan (FR-SIG-07), FR-UI-07. 153 tests; web build + type check in CI. Checked in a browser on a copy of the real DB: all 5 pages, live on-demand run for FFC (49 s). Setup now needs Node 22; app on http://127.0.0.1:8000.
+> **Exit check pending (user):** `make setup && make start`, click every page on the real DB, analyze one new stock, record one trade.
 > Next: **go-live gate** (3-month paper tracking).
 
 Live module table: ![[Vault Dashboard.base#Modules]]

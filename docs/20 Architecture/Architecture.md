@@ -28,7 +28,7 @@ graph TD
     SIG --> R[report.py]
     P --> B[backtest.py]
     TR --> DB[(data/psxbot.db)]
-    DB --> D[dashboard.py]
+    DB --> D[api.py + web app]
     R --> REP[reports/*.html, *.md]
     R -.-> U((User places trade))
     class C,P,N,M,F,T,ML,S,SIG,TR,R,B,D internal-link;

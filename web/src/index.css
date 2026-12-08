@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f6f7f9;
+  --card: #ffffff;
+  --line: #e2e5ea;
+  --text: #16191d;
+  --muted: #5f6b7a;
+  --accent: #1d5fd1;
+  --buy: #0a7d4b;
+  --sell: #c4302b;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1216;
+    --card: #181c22;
+    --line: #2a3038;
+    --text: #e8ebef;
+    --muted: #98a2b0;
+    --accent: #6ea4ff;
+    --buy: #3ecf8e;
+    --sell: #ff6b63;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-buy: var(--buy);
+  --color-sell: var(--sell);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-line bg-card p-4;
+  }
+  .btn {
+    @apply rounded-lg border border-line bg-card px-3 py-1.5 text-sm font-medium hover:border-accent disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply border-accent bg-accent text-bg;
+  }
+  .field {
+    @apply rounded-lg border border-line bg-card px-3 py-1.5 text-sm;
+  }
+  .tbl {
+    @apply w-full text-left text-sm;
+  }
+  .tbl th {
+    @apply border-b border-line px-2 py-2 text-xs font-semibold uppercase tracking-wide text-muted;
+  }
+  .tbl td {
+    @apply border-b border-line px-2 py-2 align-top;
+  }
+  .num {
+    @apply text-right tabular-nums;
+  }
+}

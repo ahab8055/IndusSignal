@@ -5,25 +5,36 @@ places orders. Specs: `SRS.md`, `PRD.md`; project notes in the Obsidian vault `d
 
 ## Quick start
 
-Needs only [uv](https://docs.astral.sh/uv/getting-started/installation/) (it downloads
-Python 3.11 itself). Works on macOS, Linux and Windows.
+Needs [uv](https://docs.astral.sh/uv/getting-started/installation/) (it downloads
+Python 3.11 itself) and [Node.js 22](https://nodejs.org) for the web app. Works on macOS, Linux
+and Windows.
 
 ```bash
 git clone https://github.com/ahab8055/IndusSignal.git && cd IndusSignal
-make setup        # install dependencies          (no make: uv sync)
+make setup        # install dependencies + build the web app
 make demo         # offline test run, writes a report into reports/
-make start        # scheduler + dashboard at http://127.0.0.1:8501
+make start        # scheduler + web app at http://127.0.0.1:8000
 ```
 
-On Windows without `make` (use Git Bash/WSL to get it), run the two parts in two terminals:
-`uv run python main.py schedule` and `uv run streamlit run dashboard.py`.
+On Windows without `make` (use Git Bash/WSL to get it): `uv sync`, then `npm ci` and
+`npm run build` inside `web/`, then run the two parts in two terminals:
+`uv run python main.py schedule` and `uv run uvicorn api:app --host 127.0.0.1 --port 8000`.
 
 Leave `make start` running: it does the daily run Mon–Fri 17:30 Pakistan time. Nothing runs
-while it is closed. For signals right now, use `make analyze`.
+while it is closed. For signals right now, press **Analyze** in the web app or use `make analyze`.
+
+### The web app
+
+- **Stock**: search any PSX symbol and press Analyze to get its signal, chart, estimated
+  buy vs sell pressure, and a plan: when to sell, when to buy again. Add it to your watchlist there.
+- **Today**, **Backtest**, **Paper tracking**, **Settings** (watchlist, news model).
+- It has no login, so it only listens on this computer (`127.0.0.1`). Do not expose it to a network.
+- Buy/sell pressure is an estimate from daily price and volume, not a count of real traders.
+  The plan gives price levels and conditions, not dates.
 
 ### Make it yours (`config.yaml`)
 
-- `watchlist` — the PSX symbols you follow (add each one under `companies:` with its sector and news keywords too).
+- `watchlist` — the PSX symbols you follow; also editable in the web app. Add each one under `companies:` with its sector and news keywords to get company news.
 - `risk.account_pkr` — your account size; share counts are sized from it.
 - `costs` — your broker's fees. The defaults are one broker's schedule and two items are still
   marked `TODO: confirm`; check them against a real contract note.
@@ -33,7 +44,7 @@ while it is closed. For signals right now, use `make analyze`.
 
 - **News model.** Default is the free local `ollama/qwen3:8b` (`ollama pull qwen3:8b`, needs
   https://ollama.com). Without Ollama the first news batch waits about a minute, then falls
-  back to keyword scoring; pick `keywords` on the dashboard Settings page to skip the wait.
+  back to keyword scoring; pick `keywords` on the web app's Settings page to skip the wait.
 - **Paid news models / Telegram.** `cp .env.example .env` and fill in the keys you use.
   Never commit `.env`.
 
@@ -45,12 +56,12 @@ to check, not instructions.
 
 ## Commands
 
-Shortest way: `make` lists everything, `make start` runs the scheduler and the dashboard
+Shortest way: `make` lists everything, `make start` runs the scheduler and the web app
 together (Ctrl+C stops both). `make` needs macOS/Linux, or Git Bash/WSL on Windows; on plain
 Windows use the `uv run` commands below, which work everywhere.
 
 ```bash
-make start                   # scheduler + dashboard
+make start                   # scheduler + web app
 make analyze ARGS="--no-news"
 make backtest SYMBOL=LUCK
 make check                   # ruff + tests
@@ -67,10 +78,10 @@ uv run python main.py schedule                   # keep running: `daily` Mon-Fri
 uv run python main.py daily                      # scheduled run: skip if no new bar, backup, Telegram
 uv run python main.py evaluate                   # hit rate + return after costs vs KSE-100
 uv run python main.py export signals             # table -> CSV
-uv run streamlit run dashboard.py                # dashboard, http://127.0.0.1:8501
+uv run uvicorn api:app --host 127.0.0.1 --port 8000   # web app (after `make web`)
 ```
 
-News model precedence: `--llm` > `user_settings.yaml` (written by the dashboard) >
+News model precedence: `--llm` > `user_settings.yaml` (written by the web app) >
 `news_llm` in `config.yaml`. Paid providers share a $5/month cap; Ollama costs $0.
 
 ## Daily run (any OS)

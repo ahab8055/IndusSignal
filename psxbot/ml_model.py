@@ -140,14 +140,21 @@ def train(frames: dict[str, pd.DataFrame], costs: dict, trade_value: float,
 
 def load_or_train(frames: dict[str, pd.DataFrame], costs: dict, trade_value: float,
                   today: dt.date, models_dir: str | Path = "models",
-                  force: bool = False) -> dict[str, Any]:
-    """Reuse the newest model if under RETRAIN_DAYS old, else retrain (FR-ML-05)."""
+                  force: bool = False, allow_train: bool = True) -> dict[str, Any]:
+    """Reuse the newest model if under RETRAIN_DAYS old, else retrain (FR-ML-05).
+
+    allow_train=False (on-demand runs on a few stocks, FR-UI-07): never train; newest saved
+    model whatever its age, or {} = ML off. Training on a hand-picked subset would replace
+    the watchlist model.
+    """
     saved = sorted(Path(models_dir).glob("ml_*.json"))
     if saved and not force:
         meta = json.loads(saved[-1].read_text())
         age = (today - dt.date.fromisoformat(meta["trained_on"])).days
-        if 0 <= age < RETRAIN_DAYS:
+        if not allow_train or 0 <= age < RETRAIN_DAYS:
             return meta | {"model": joblib.load(saved[-1].with_suffix(".joblib"))}
+    if not allow_train:
+        return {}
     return train(frames, costs, trade_value, today, models_dir)
 
 

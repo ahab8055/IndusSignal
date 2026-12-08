@@ -12,10 +12,11 @@ All local. No DB server, no cloud. Structured data in **one SQLite file `data/ps
 psx_bot/
 ├── CLAUDE.md              # project rules for Claude Code
 ├── config.yaml            # watchlist, weights, risk, costs, LLM providers, manual economic inputs
-├── user_settings.yaml     # model choice from dashboard (gitignored)
+├── user_settings.yaml     # model choice + watchlist from web app (gitignored)
 ├── .env                   # LLM API keys (never committed)
 ├── main.py                # command-line entry point
-├── dashboard.py           # Streamlit app: streamlit run dashboard.py
+├── api.py                 # FastAPI: JSON API + serves web/dist (make dashboard)
+├── web/                   # React app (Vite); make web builds web/dist
 ├── psxbot/                # one file per module (see Module Map)
 ├── tests/                 # pytest unit tests
 ├── data/

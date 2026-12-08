@@ -149,6 +149,18 @@ def test_nfr02_daily_runs_backs_up_and_skips_without_new_bar(monkeypatch, tmp_pa
     assert "skipped: no new bar" in log_text
 
 
+def test_fr_ui_07_partial_on_demand_log_does_not_skip_daily(monkeypatch, tmp_path):
+    sent = _offline(monkeypatch, tmp_path)
+    assert _daily(tmp_path) == 0
+    con = db.connect(tmp_path / "x.db")
+    sym = con.execute("SELECT symbol FROM signals LIMIT 1").fetchone()[0]
+    with con:  # as if only some stocks were analysed on demand for this bar
+        con.execute("DELETE FROM signals WHERE symbol != ?", (sym,))
+    con.close()
+    assert _daily(tmp_path) == 0
+    assert len(sent) == 2  # ran again instead of skipping
+
+
 def test_fr_ui_05_daily_failure_sends_alert(monkeypatch, tmp_path):
     sent = _offline(monkeypatch, tmp_path)
     monkeypatch.setattr(main, "_run", lambda *a, **k: (_ for _ in ()).throw(

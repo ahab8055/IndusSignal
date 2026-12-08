@@ -17,11 +17,10 @@ import subprocess
 from pathlib import Path
 from typing import Annotated, Any
 
-import yaml
 from openai import OpenAI
 from pydantic import BaseModel, Field, ValidationError
 
-from psxbot.config import Config
+from psxbot.config import Config, save_user_settings
 
 log = logging.getLogger(__name__)
 
@@ -163,7 +162,4 @@ def save_choice(choice: str, path: str | Path = "user_settings.yaml") -> None:
     """Write news_llm into user_settings.yaml, keeping its other keys."""
     if choice != KEYWORDS:
         parse_choice(choice)
-    path = Path(path)
-    data = (yaml.safe_load(path.read_text()) or {}) if path.exists() else {}
-    data["news_llm"] = choice
-    path.write_text(yaml.safe_dump(data, sort_keys=False))
+    save_user_settings({"news_llm": choice}, path)

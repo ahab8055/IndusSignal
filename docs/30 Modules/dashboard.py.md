@@ -1,13 +1,16 @@
 ---
 title: dashboard.py
 type: module
-status: tested
+status: superseded
 phase: 7
 requirements: [FR-UI-06]
 tags: [module]
 ---
 
 # `dashboard.py`
+
+> [!warning] Superseded 2026-12-09
+> Deleted. Replaced by [[api.py]] + [[web]] (React + FastAPI). Kept as history.
 
 Streamlit + Plotly web UI. Run: `streamlit run dashboard.py`. Bound to **127.0.0.1**, no login.
 
